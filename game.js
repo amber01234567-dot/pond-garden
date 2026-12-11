@@ -1519,11 +1519,11 @@ const ARR=[
 const BREED=[['hiutsuri','showa','kohaku',.01],['yamabuki','ogon','ogon',.01],['shusui','asagi','kohaku',.01],['matsuba','ogon','asagi',.01],
   ['kujaku','shusui','platina',.005],['goshiki','asagi','sanke',.005],['koromo','kohaku','asagi',.005,'giant'],['ochiba','chagoi','platina',.005],
   ['ginrin','kohaku','platina',.0025,'giant'],['karasu','showa','chagoi',.0025,'night']];
-const LV_BREED=7,GROW_A=3*86400,GROW_G=12*86400;
+const LV_BREED=7,GROW_A=10*3600,GROW_G=60*3600;
 const sizeK=g=>g<1?lerp(.42,1,g):lerp(1,1.25,clamp(g-1,0,1));
 const koiStage=g=>g<.33?'魚苗':g<1?'幼魚':g<2?'成魚':'巨鯉';
 function fishSize(f){if(!f.L0)f.L0=f.len;f.len=f.L0*sizeK(f.gr==null?1:f.gr);}
-const koiInfo=f=>KOI[f.k].name+'・'+koiStage(f.gr==null?1:f.gr);
+const koiInfo=f=>{const g=f.gr==null?1:f.gr;return KOI[f.k].name+'・'+koiStage(g)+(g<1?'（長大 '+Math.round(g*100)+'%）':g<2?'（離巨鯉 '+Math.round((g-1)*100)+'%）':'');};
 function newKoi(k,gr,quiet,msg){
   const a=Math.random()*TAU,rr=(gr<.3?.4:.68)*blob(a),x=P.cx+Math.cos(a)*P.rx*rr,y=P.cy+Math.sin(a)*P.ry*rr;
   addFish(k,Math.random()*1e9|0,quiet?null:[x,y]);const f=fish[fish.length-1];f.gr=gr;fishSize(f);
@@ -2265,6 +2265,35 @@ function playDraw(){
   if(whirl){const k=1-(T-whirl.t)/whirl.life;if(k<=0)whirl=null;else{const a=Math.min(1,k*2.5)*Math.min(1,(T-whirl.t)*3),s=1.25*(.8+.2*k),r=whirl.dir*T*2.6,co=Math.cos(r)*s,si=Math.sin(r)*s;
       sprA('whirl',whirl.x,whirl.y,co*whirl.dir,si*whirl.dir,-si,co,a*.85,1);if(((T*2)|0)!==(((T-dt)*2)|0))ripple(whirl.x,whirl.y,.45);}}
 }
+/* ---------- 養成感：每次回來都看得見變化 ---------- */
+function snap(){const s={bloom:0,fish:fish.length,size:0,st:{},food:simOn?0:foodN(),lvl:lvl()};
+  for(const o of items)if((o.k==='lotus'||o.k==='herb')&&o.st===4)s.bloom++;
+  for(const f of fish){const g=f.gr==null?1:f.gr,n=koiStage(g);s.size+=sizeK(g);s.st[n]=(s.st[n]|0)+1;}return s;}
+// 把離開前後的差別整理成一行一行的話
+function awayRows(a,b){const r=[];
+  if(b.bloom>0)r.push(['花','有 '+b.bloom+' 朵花開了，點它就能收成']);
+  if(b.fish>a.fish)r.push(['魚','池裡多了 '+(b.fish-a.fish)+' 尾魚']);
+  const up=(b.st['成魚']|0)-(a.st['成魚']|0),gi=(b.st['巨鯉']|0)-(a.st['巨鯉']|0),yo=(b.st['幼魚']|0)-(a.st['幼魚']|0);
+  if(gi>0)r.push(['魚',gi+' 尾成魚長成了巨鯉']);if(up+gi>0)r.push(['魚',(up+gi)+' 尾幼魚長成了成魚']);else if(yo>0)r.push(['魚',yo+' 尾魚苗長成了幼魚']);
+  if(a.fish&&b.fish>=a.fish){const k=(b.size/b.fish)/(a.size/a.fish)-1;if(k>=.01&&gi<=0&&up+gi<=0)r.push(['魚','魚群又長大了一圈（約 '+Math.max(1,Math.round(k*100))+'%）']);}
+  for(const n of [...new Set(G.note.splice(0))].slice(0,5))r.push(['記',n]);
+  if(b.food>a.food)r.push(['飼','飼料補到 '+b.food+' 份，可以餵魚了']);
+  if(b.lvl>a.lvl)r.push(['庭','庭園升到 '+b.lvl+' 級']);
+  return r;}
+function awayShow(a,sec,away){
+  if(sec<600||!fish.length&&!items.length){toast(awayMsg(away),4600);return;}
+  const rows=awayRows(a,snap()),h=Math.floor(sec/3600),m=Math.round(sec%3600/60);
+  openSheet('你不在的時候',b=>{b.appendChild(mk('p','note','離開了 '+(h?h+' 小時 ':'')+m+' 分鐘。'));
+    if(!rows.length)b.appendChild(mk('p',null,'水面靜靜的。點點水面、餵餵魚，花和魚才會繼續長。'));
+    for(const q of rows){const d=mk('div','aw');d.append(mk('b',null,q[0]),mk('span',null,q[1]));b.appendChild(d);}
+    const o=mk('div','opts'),bt=mk('button','opt','去看看');bt.addEventListener('click',closeSheet);o.appendChild(bt);b.appendChild(o);});}
+// 模擬每小時回來一次的玩家：看有幾次回來時什麼都沒變
+function simHourly(days,per,min){per=per||14;min=min||10;simOn=true;const out={n:0,empty:0,kind:{bloom:0,fish:0,grow:0,note:0,lvl:0},first:[]};
+  try{for(let d=0;d<days;d++)for(let s=0;s<per;s++){const gap=s?3600-min*60:86400-per*3600+3600-min*60;G.note.length=0;const a=snap();adv(gap,true);const b=snap(),k=out.kind;let any=0;
+      if(b.bloom>0){k.bloom++;any=1;}if(b.fish>a.fish){k.fish++;any=1;}if(a.fish&&b.size/Math.max(1,b.fish)>=a.size/a.fish*1.01){k.grow++;any=1;}if(G.note.length){k.note++;any=1;}if(b.lvl>a.lvl){k.lvl++;any=1;}
+      out.n++;if(!any){out.empty++;if(out.first.length<8)out.first.push('d'+(d+1)+'s'+(s+1));}G.note.length=0;simSession(min);}}
+  finally{simOn=false;}
+  G.note.length=0;sparks.length=0;ripples.length=0;sDirty=true;pathsDirty=true;out.lvl=lvl();out.fish=fish.length;return out;}
 /* ---------- 代玩小幫手：照一般玩家的玩法自動玩，用來驗證一個月的節奏，也給預覽用 ---------- */
 function simSpot(kind,minD,va){
   for(let n=0;n<80;n++){const a=Math.random()*TAU;let r;
@@ -2355,13 +2384,13 @@ if(d0.pond&&Array.isArray(d0.pond.c))pond.c=d0.pond.c;custApply();
 if(d0.pond&&SHAPES[d0.pond.shape|0]){pond.shape=d0.pond.shape|0;pond.size=clamp(d0.pond.size|0,0,2);B=SHAPES[pond.shape].b;HB=SHAPES[pond.shape].h;Bf.set(B);}
 resize();homeCam();
 apply(d0);
-const away=offline((Date.now()-G.t)/1000);syncUI();
+const awaySec=(Date.now()-G.t)/1000,snap0=snap(),away=offline(awaySec);syncUI();
 addEventListener('pagehide',save);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else{offline((Date.now()-G.t)/1000);G.t=Date.now();last=0;syncUI();if(G.note.length)toast(awayMsg(0),4200);}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else{const sec=(Date.now()-G.t)/1000,a=snap();offline(sec);G.t=Date.now();last=0;syncUI();if(sec>=600)awayShow(a,sec,0);else if(G.note.length)toast(awayMsg(0),4200);}});
 showFps();
 let rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(resize,120);});
-setTimeout(()=>toast(awayMsg(away),4600),700);
-if(location.hash==='#dev')Object.assign(window.__pond,{adv,env,api:{G:()=>G,items:()=>items,fish:()=>fish,place,harvest,waterTree,toW,depth,blob,P,VIS,HERBS,TREES,LOTUS,RES,COST,DECOR,HID,save,syncUI,setTool:t=>{tool=t;},used:()=>atlasUsed,simRun,simMissing,discTotal,lvl,discN,paths:()=>paths,lineCommit,cam,atlas:()=>[AW,AH,atlasM]}});
+setTimeout(()=>awayShow(snap0,awaySec,away),700);
+if(location.hash==='#dev')Object.assign(window.__pond,{adv,env,api:{G:()=>G,items:()=>items,fish:()=>fish,place,harvest,waterTree,toW,depth,blob,P,VIS,HERBS,TREES,LOTUS,RES,COST,DECOR,HID,save,syncUI,setTool:t=>{tool=t;},used:()=>atlasUsed,simRun,simHourly,simMissing,discTotal,lvl,discN,paths:()=>paths,lineCommit,cam,atlas:()=>[AW,AH,atlasM]}});
 if(location.hash==='#dev')window.__pond.addKoi=(k,gr)=>newKoi(k,gr==null?1:gr,true);
 requestAnimationFrame(frame);
 })();

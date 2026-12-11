@@ -28,11 +28,11 @@ const ARR=[
 const BREED=[['hiutsuri','showa','kohaku',.01],['yamabuki','ogon','ogon',.01],['shusui','asagi','kohaku',.01],['matsuba','ogon','asagi',.01],
   ['kujaku','shusui','platina',.005],['goshiki','asagi','sanke',.005],['koromo','kohaku','asagi',.005,'giant'],['ochiba','chagoi','platina',.005],
   ['ginrin','kohaku','platina',.0025,'giant'],['karasu','showa','chagoi',.0025,'night']];
-const LV_BREED=7,GROW_A=3*86400,GROW_G=12*86400;
+const LV_BREED=7,GROW_A=10*3600,GROW_G=60*3600;
 const sizeK=g=>g<1?lerp(.42,1,g):lerp(1,1.25,clamp(g-1,0,1));
 const koiStage=g=>g<.33?'魚苗':g<1?'幼魚':g<2?'成魚':'巨鯉';
 function fishSize(f){if(!f.L0)f.L0=f.len;f.len=f.L0*sizeK(f.gr==null?1:f.gr);}
-const koiInfo=f=>KOI[f.k].name+'・'+koiStage(f.gr==null?1:f.gr);
+const koiInfo=f=>{const g=f.gr==null?1:f.gr;return KOI[f.k].name+'・'+koiStage(g)+(g<1?'（長大 '+Math.round(g*100)+'%）':g<2?'（離巨鯉 '+Math.round((g-1)*100)+'%）':'');};
 function newKoi(k,gr,quiet,msg){
   const a=Math.random()*TAU,rr=(gr<.3?.4:.68)*blob(a),x=P.cx+Math.cos(a)*P.rx*rr,y=P.cy+Math.sin(a)*P.ry*rr;
   addFish(k,Math.random()*1e9|0,quiet?null:[x,y]);const f=fish[fish.length-1];f.gr=gr;fishSize(f);
