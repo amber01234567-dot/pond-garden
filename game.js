@@ -179,24 +179,35 @@ function addFish(k,seed,at){
   const spots=[];const ns=KOI[k].spots.length?3+(r()*3|0):0;
   for(let i=0;i<ns;i++)spots.push({t:.04+r()*.8,o:(r()-.5)*1.3,r:.8+r()*1.0,c:r()*KOI[k].spots.length|0,a:r()*3,e:.5+r()*.7});
   if(k==='showa')spots.push({t:.02,o:.5,r:.7,c:1,a:1,e:.8});if(KOI[k].fix)KOI[k].fix(spots,r);
-  const f={k,s:seed,u,v,a:r()*TAU,sp:28+r()*18,len:150+r()*60,ph:r()*9,wn:r()*100,spots,born:at?T:-9,boost:0,tr:0,v_:30,slot:-1};
+  const f={k,s:seed,u,v,a:r()*TAU,sp:28+r()*18,len:104+r()*42,ph:r()*9,wn:r()*100,spots,born:at?T:-9,boost:0,tr:0,v_:30,slot:-1};
   f.gr=1;f.L0=f.len;fish.push(f);bakeFish(f);
 }
 function stepFish(f,dt){
   const x0=P.cx+f.u*P.rx,y0=P.cy+f.v*P.ry;let x=x0,y=y0;
   f.wn+=dt*.35;let turn=(Math.sin(f.wn*1.3+f.ph)+Math.sin(f.wn*.7+f.ph*2))*.32;
-  let tx=0,ty=0,best=1e9,has=false;
-  for(let i=0;i<ripples.length;i++){const r=ripples[i];if(!r.lure||T-r.t>7)continue;const d=Math.hypot(r.x-x,r.y-y);if(d<best&&d<560){best=d;tx=r.x;ty=r.y;has=true;}}
-  let want=0,hw=false;
-  if(has&&best>50){want=Math.atan2(ty-y,tx-x);hw=true;}
+  let tx=0,ty=0,best=1e9,has=false,eat=false,fi=-1;
+  for(let i=0;i<food.length;i++){const p=food[i];if(T<p.t)continue;const d=Math.hypot(p.x-x,p.y-y);if(d<best&&d<480){best=d;tx=p.x;ty=p.y;has=true;eat=true;fi=i;}}
+  if(!has)for(let i=0;i<ripples.length;i++){const r=ripples[i];if(!r.lure||T-r.t>7)continue;const d=Math.hypot(r.x-x,r.y-y);if(d<best&&d<560){best=d;tx=r.x;ty=r.y;has=true;}}
+  if(!has&&ptr&&ptr.moved&&!ptr.pan&&!ptr.obj&&!ptr.line&&tool==='hand'&&depth(ptr.x,ptr.y)>.03){const d=Math.hypot(ptr.x-x,ptr.y-y);if(d<320){best=d;tx=ptr.x;ty=ptr.y;has=true;}}
+  let want=0,hw=false,gain=1.4;
+  if(has&&(eat||best>50)){want=Math.atan2(ty-y,tx-x);hw=true;if(eat)gain=3;}
+  else if(!has){ // 每尾魚有自己想去的地方，隔一陣子換一個，魚才會散開
+    if(!(f.ht>T)){f.ht=T+7+Math.random()*9;const a=Math.random()*TAU,d=Math.sqrt(Math.random())*.66;f.hx=Math.cos(a)*d;f.hy=Math.sin(a)*d;}
+    want=Math.atan2(P.cy+f.hy*P.ry-y,P.cx+f.hx*P.rx-x);hw=true;gain=.55;}
   const dp=depth(x,y);
-  if(dp<.22){want=Math.atan2(P.cy-y,P.cx-x);hw=true;}
-  if(hw){const d=((want-f.a+Math.PI*3)%TAU)-Math.PI;turn+=clamp(d,-1,1)*(dp<.22?2.4:1.4);}
+  if(dp<.16){want=Math.atan2(P.cy+(f.hy||0)*P.ry*.5-y,P.cx+(f.hx||0)*P.rx*.5-x);hw=true;gain=2.4;}
+  if(hw){const d=((want-f.a+Math.PI*3)%TAU)-Math.PI;turn+=clamp(d,-1,1)*gain;}
+  if(!eat)for(let i=0;i<fish.length;i++){const o=fish[i];if(o===f)continue;const ox=P.cx+o.u*P.rx-x,oy=P.cy+o.v*P.ry-y,d=Math.hypot(ox,oy),R=(f.len+o.len)*.3;
+    if(d<R&&d>1)turn+=((Math.cos(f.a)*oy-Math.sin(f.a)*ox)>0?-1:1)*(1-d/R)*1.7;}
   f.a+=turn*dt;f.tr=lerp(f.tr,clamp(turn,-1.6,1.6),Math.min(1,dt*3));
   f.boost=Math.max(0,f.boost-dt*1.2);
   const lure=has&&best>50?1.6:1;
-  const v=f.sp*(lure+f.boost*3)*(has&&best<=50?.35:1);
+  const v=eat?f.sp*2.3:f.sp*(lure+f.boost*3)*(has&&best<=50?.35:1);
   f.v_=v;x+=Math.cos(f.a)*v*dt;y+=Math.sin(f.a)*v*dt;
+  if(whirl){const dx=x-whirl.x,dy=y-whirl.y,d=Math.hypot(dx,dy),k=1-(T-whirl.t)/whirl.life;
+    if(k>0&&d<whirl.R&&d>4){const q=k*(1-d/whirl.R),m=q*170*dt*whirl.dir,nx=x-dy/d*m-dx/d*Math.abs(m)*.22,ny=y+dx/d*m-dy/d*Math.abs(m)*.22;
+      if(depth(nx,ny)>.06){x=nx;y=ny;}f.a+=whirl.dir*q*2.4*dt;}}
+  if(eat&&best<f.len*.32+10&&fi<food.length){food.splice(fi,1);f.boost=.5;ripple(tx,ty,.35);fedFish(f);}
   f.ph+=dt*(2+v*.04);
   f.u=(x-P.cx)/P.rx;f.v=(y-P.cy)/P.ry;
 }
@@ -576,6 +587,7 @@ void main(){
     w=mix(w,vec3(.10,.50,.55),.14*smoothstep(0.0,.6,d));
     w*=1.0-.14*exp(-d*16.0);
     float c1=caus(wp/560.0+off*.0016,t*.32);
+    w*=.9+.22*c1;
 #ifdef LQ
     w+=vec3(.80,.98,.90)*(c1*.58)*(.25+.75*dep)*(1.0-uN*.7)*uLive;
 #else
@@ -760,7 +772,7 @@ function drawGL(list){
   gl.bindBuffer(gl.ARRAY_BUFFER,bBuf);gl.enableVertexAttribArray(1);gl.enableVertexAttribArray(2);
   gl.vertexAttribPointer(0,2,gl.FLOAT,false,32,0);gl.vertexAttribPointer(1,2,gl.FLOAT,false,32,8);gl.vertexAttribPointer(2,4,gl.FLOAT,false,32,16);
   gl.useProgram(PS);gl.enable(gl.BLEND);setS(night,0,.34);gl.uniform2f(PS.U.uRes,cv.width,cv.height);gl.uniform2f(PS.U.uVg,r0,r1);
-  useTex(texA);drawPaths();drawItems(list);visDraw();drawOverlays();wxDraw();flush();
+  useTex(texA);drawPaths();drawItems(list);visDraw();drawOverlays();playDraw();wxDraw();flush();
 }
 // 備援：沒有 WebGL 時用 2D 貼圖，沒有水波效果
 function draw2D(list){
@@ -774,7 +786,7 @@ function draw2D(list){
   g2.restore();
   drawPaths();drawItems(list);visDraw();
   if(night>.01){g2.fillStyle='rgba(8,19,51,'+(.68*night)+')';g2.fillRect(cam.x,cam.y,W/cam.z,H/cam.z);}
-  drawOverlays();wxDraw();
+  drawOverlays();playDraw();wxDraw();
 }
 
 /* ---------- 聲音 ---------- */
@@ -874,7 +886,8 @@ cv.addEventListener('pointermove',e=>{
   const[x,y]=pos(e);ptr.x=x;ptr.y=y;
   if(ptr.moved&&lineMove(ptr,x,y))return;
   if(ptr.moved&&ptr.obj){[ptr.obj.u,ptr.obj.v]=toUV(x+ptr.dx,y+ptr.dy);}
-  else if(ptr.moved&&tool==='hand'&&depth(x,y)>.03&&(!ptr.lastR||Math.hypot(x-ptr.lastR[0],y-ptr.lastR[1])>60)){ripple(x,y,.6);ptr.lastR=[x,y];}
+  if(ptr.moved&&!ptr.obj&&tool==='hand'&&depth(x,y)>.03)swirlMove(ptr,x,y);
+  if(ptr.moved&&!ptr.obj&&tool==='hand'&&depth(x,y)>.03&&(!ptr.lastR||Math.hypot(x-ptr.lastR[0],y-ptr.lastR[1])>60)){ripple(x,y,.6);ptr.lastR=[x,y];}
 });
 function up(e){
   pts.delete(e.pointerId);if(pts.size<2)pinch=null;if(pts.size===0&&hold){hold=false;ptr=null;return;}
@@ -885,6 +898,7 @@ function up(e){
     else{if(depth(ox,oy)>0){ripple(ox,oy,1);plop();}else tok();save();}
     return;}
   if(p.moved){lineUp(p);return;}
+  if(tool==='feed'){feedAt(x,y);return;}
   if(tool!=='hand'){place(tool,x,y);return;}
   if(p.obj){const o=p.obj;if((o.k==='lotus'||o.k==='herb')&&o.st===4){sel=null;harvest(o);return;}
     if(o.k==='tree'&&o.st<2&&Date.now()>o.w){sel=null;waterTree(o);return;}sel=sel===o?null:o;return;}
@@ -1846,7 +1860,7 @@ function envX(e){e.path=0;e.bridge=0;e.sand=0;for(const p of paths){const L=LN[p
   e.bowl=0;for(const o of items){if(o.k==='lantern2'||o.k==='lantern3'||o.k==='takeakari')e.lantern++;else if(o.k==='bowl')e.bowl++;}}
 
 /* ---------- 佈置目錄 ---------- */
-function toolHint(t){const i=lnOf(t);if(i>=0){toast('在畫面上拖一條線：'+LN[i].hint+'。點已經鋪好的可以收回',3600);return true;}return false;}
+function toolHint(t){if(t==='feed'){toast('點水面撒飼料，魚會游過來吃',2600);return true;}const i=lnOf(t);if(i>=0){toast('在畫面上拖一條線：'+LN[i].hint+'。點已經鋪好的可以收回',3600);return true;}return false;}
 function pick(k){tool=k;sel=null;closeSheet();buildTray();syncUI();if(!toolHint(k))toast('點畫面擺放'+ITEMS[k].name+'，再點一次圖示回到觸碰',2400);}
 function decoSheet(){openSheet('佈置',b=>{
   b.appendChild(mk('p','note','倉庫：花瓣 '+G.petals+'　石材 '+(G.mat.stone|0)+'　竹木 '+(G.mat.wood|0)+'。收回任何東西都會全額退還。'));
@@ -1857,10 +1871,10 @@ function decoSheet(){openSheet('佈置',b=>{
     for(const k in DEC){const d=DEC[k];if(d.grp!==gi)continue;g.appendChild(cell(k,ITEMS[k].name,d.own?(G.own[k]?'已取得':d.hint):costText(d.cost)+(AUTO[k]?'，自動補活水':''),lvl()<d.lv?d.lv+' 級開放':d.own&&!G.own[k]?'手帖取得':'',afford(d.cost)));}
     b.appendChild(g);});});}
 function decoRows(){const r=[];for(const k in DEC){const d=DEC[k];r.push([k,ITEMS[k].name,!!G.dd[k],d.own?d.hint:d.lv>1?d.lv+' 級開放':costText(d.cost)]);}LN.forEach((L,i)=>r.push(['ln'+i,L.n,!!G.dd['ln'+i],L.lv+' 級開放']));return r;}
-function trayExtra(d){d.push(['deco','佈置']);if(tool!=='hand'&&(DEC[tool]||lnOf(tool)>=0))d.push([tool,ITEMS[tool].name]);}
+function trayExtra(d){if(fish.length)d.push(['feed','餵食']);d.push(['deco','佈置']);if(tool!=='hand'&&(DEC[tool]||lnOf(tool)>=0))d.push([tool,ITEMS[tool].name]);}
 
 /* ---------- 視角：整座庭園比畫面大 ---------- */
-function homeCam(){cam.z=GS;cam.x=P.cx-W/GS/2;cam.y=P.cy-H/GS*.46;clampCam();}
+function homeCam(){cam.z=clamp(W/(P.rx*2.25),1,ZMAX);cam.x=P.cx-W/cam.z/2;cam.y=P.cy-H/cam.z*.47;clampCam();}
 
 /* ---------- 自訂池塘邊緣 ---------- */
 SHAPES.push({n:'自訂',h:[2,3,5],b:[.07,1.1,.05,2.3,.03,.4],kx:1,ky:1,custom:1});
@@ -2220,6 +2234,37 @@ function shotNow(){shotReq=0;try{cv.toBlob(b=>{if(!b){toast('這個瀏覽器不�
 function photoPanel(b){b.appendChild(mk('h3',null,'拍照'));const o=mk('div','opts');
   const a=mk('button','opt','藏起介面');a.addEventListener('click',photoMode);const s=mk('button','opt','存成圖片');s.addEventListener('click',()=>{closeSheet();document.body.classList.add('photo');setTimeout(()=>{shotReq=1;},350);});
   o.append(a,s);b.appendChild(o);}
+/* ---------- 互動：餵食、畫圈起漩渦、魚跟著手指 ---------- */
+const FOOD_MAX=6,FOOD_SEC=480;let food=[],whirl=null,playT=0,playS=0;
+ICONP.feed={box:[-30,-30,30,30],draw:c=>{dot(c,2,5,24,'rgba(6,24,18,.3)');c.fillStyle=RG(c,0,0,24,'#c9a070','#6a4424');c.beginPath();c.arc(0,0,24,0,TAU);c.fill();dot(c,0,0,18,'#3a2616');
+  const r=rng(5);for(let i=0;i<22;i++){const a=r()*TAU,d=Math.sqrt(r())*14,x=Math.cos(a)*d,y=Math.sin(a)*d;dot(c,x+.6,y+1,3.4,'rgba(0,0,0,.3)');c.fillStyle=RG(c,x,y,3.2,'#f0c478','#9a6428');c.beginPath();c.arc(x,y,3.2,0,TAU);c.fill();}}};
+PAINT.pellet={box:[-8,-8,10,11],sz:2,draw:c=>{dot(c,1.6,2.6,5.4,'rgba(6,40,44,.28)');c.fillStyle=RG(c,0,0,5,'#f4cc84','#96602a');c.beginPath();c.arc(0,0,5,0,TAU);c.fill();dot(c,-1.6,-1.8,1.3,'rgba(255,250,230,.7)');}};
+PAINT.whirl={box:[-104,-104,104,104],sz:.8,draw:c=>{c.lineCap='round';for(let k=0;k<3;k++)for(let i=0;i<46;i++){const t0=i/46,t1=(i+1.2)/46,a0=k*TAU/3+t0*5.6,a1=k*TAU/3+t1*5.6,r0=7+t0*92,r1=7+t1*92;
+  c.strokeStyle='rgba(255,255,255,'+(.62*(1-t0)*(1-t0)+.04)+')';c.lineWidth=5.5*(1-t0)+1.2;c.beginPath();c.moveTo(Math.cos(a0)*r0,Math.sin(a0)*r0);c.lineTo(Math.cos(a1)*r1,Math.sin(a1)*r1);c.stroke();}
+  const g=c.createRadialGradient(0,0,0,0,0,26);g.addColorStop(0,'rgba(10,70,90,.5)');g.addColorStop(1,'rgba(10,70,90,0)');c.fillStyle=g;c.beginPath();c.arc(0,0,26,0,TAU);c.fill();}};
+function foodN(){const now=Date.now();if(G.fd==null){G.fd=FOOD_MAX;G.ft=now;}
+  if(G.fd<FOOD_MAX){const n=Math.floor((now-G.ft)/1000/FOOD_SEC);if(n>0){G.fd=Math.min(FOOD_MAX,G.fd+n);G.ft+=n*FOOD_SEC*1000;}}else G.ft=now;return G.fd;}
+function playSync(){const e=$('sub_feed');if(e)e.textContent='×'+foodN();}
+function feedAt(x,y){
+  if(depth(x,y)<=.03){toast('飼料要撒在水面上');return;}if(!fish.length){toast('池裡還沒有魚，等魚來了再餵');return;}
+  if(foodN()<1){toast('飼料用完了，約 '+Math.max(1,Math.ceil((FOOD_SEC-(Date.now()-G.ft)/1000)/60))+' 分鐘後補一份');return;}
+  G.fd--;G.fe=(G.fe|0)+1;for(let i=0;i<8;i++){const a=Math.random()*TAU,d=8+Math.random()*50,px=x+Math.cos(a)*d,py=y+Math.sin(a)*d;if(depth(px,py)>.03)food.push({x:px,y:py,t:T+i*.06,s:Math.random()*9});}
+  ripple(x,y,.8);plop();playSync();save();}
+function fedFish(f){const g0=f.gr==null?1:f.gr;if(g0>=2)return;f.gr=Math.min(2,g0+.004);fishSize(f);
+  if(g0<1&&f.gr>=1)toast('一尾'+KOI[f.k].name+'長成成魚了',2800);else if(g0<2&&f.gr>=2)toast('一尾'+KOI[f.k].name+'長成巨鯉了',3600);}
+// 手指在水面畫圈：累積轉過的角度，轉滿一圈就起漩渦
+function swirlMove(p,x,y){
+  if(!p.sw)p.sw={x,y,h:null,a:0,pts:[]};const s=p.sw,dx=x-s.x,dy=y-s.y;if(Math.hypot(dx,dy)<22)return;
+  const h=Math.atan2(dy,dx);if(s.h!=null)s.a+=((h-s.h+Math.PI*3)%TAU)-Math.PI;s.h=h;s.x=x;s.y=y;s.pts.push(x,y);if(s.pts.length>36)s.pts.splice(0,2);
+  if(Math.abs(s.a)>5.4){let cx=0,cy=0;for(let i=0;i<s.pts.length;i+=2){cx+=s.pts[i];cy+=s.pts[i+1];}cx/=s.pts.length/2;cy/=s.pts.length/2;
+    if(depth(cx,cy)>.05){whirl={x:cx,y:cy,t:T,life:7,R:270,dir:s.a>0?1:-1};G.wh=(G.wh|0)+1;plop();ripple(cx,cy,1.4);}s.a=0;s.pts.length=0;}}
+function playDraw(){
+  const dt=Math.min(.1,Math.max(0,T-playT));playT=T;
+  if(T-playS>1){playS=T;playSync();}
+  for(let i=food.length-1;i>=0;i--){const p=food[i];if(T-p.t>45){food.splice(i,1);continue;}if(T<p.t)continue;const k=Math.min(1,(T-p.t)*4);spr('pellet',p.x+Math.sin(T*1.3+p.s)*2,p.y+Math.cos(T*1.1+p.s)*2,.9+.5*(1-k),0,k*Math.min(1,(45-(T-p.t))/3),1);}
+  if(whirl){const k=1-(T-whirl.t)/whirl.life;if(k<=0)whirl=null;else{const a=Math.min(1,k*2.5)*Math.min(1,(T-whirl.t)*3),s=1.25*(.8+.2*k),r=whirl.dir*T*2.6,co=Math.cos(r)*s,si=Math.sin(r)*s;
+      sprA('whirl',whirl.x,whirl.y,co*whirl.dir,si*whirl.dir,-si,co,a*.85,1);if(((T*2)|0)!==(((T-dt)*2)|0))ripple(whirl.x,whirl.y,.45);}}
+}
 /* ---------- 代玩小幫手：照一般玩家的玩法自動玩，用來驗證一個月的節奏，也給預覽用 ---------- */
 function simSpot(kind,minD,va){
   for(let n=0;n<80;n++){const a=Math.random()*TAU;let r;

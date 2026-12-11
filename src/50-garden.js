@@ -172,7 +172,7 @@ function envX(e){e.path=0;e.bridge=0;e.sand=0;for(const p of paths){const L=LN[p
   e.bowl=0;for(const o of items){if(o.k==='lantern2'||o.k==='lantern3'||o.k==='takeakari')e.lantern++;else if(o.k==='bowl')e.bowl++;}}
 
 /* ---------- 佈置目錄 ---------- */
-function toolHint(t){const i=lnOf(t);if(i>=0){toast('在畫面上拖一條線：'+LN[i].hint+'。點已經鋪好的可以收回',3600);return true;}return false;}
+function toolHint(t){if(t==='feed'){toast('點水面撒飼料，魚會游過來吃',2600);return true;}const i=lnOf(t);if(i>=0){toast('在畫面上拖一條線：'+LN[i].hint+'。點已經鋪好的可以收回',3600);return true;}return false;}
 function pick(k){tool=k;sel=null;closeSheet();buildTray();syncUI();if(!toolHint(k))toast('點畫面擺放'+ITEMS[k].name+'，再點一次圖示回到觸碰',2400);}
 function decoSheet(){openSheet('佈置',b=>{
   b.appendChild(mk('p','note','倉庫：花瓣 '+G.petals+'　石材 '+(G.mat.stone|0)+'　竹木 '+(G.mat.wood|0)+'。收回任何東西都會全額退還。'));
@@ -183,10 +183,10 @@ function decoSheet(){openSheet('佈置',b=>{
     for(const k in DEC){const d=DEC[k];if(d.grp!==gi)continue;g.appendChild(cell(k,ITEMS[k].name,d.own?(G.own[k]?'已取得':d.hint):costText(d.cost)+(AUTO[k]?'，自動補活水':''),lvl()<d.lv?d.lv+' 級開放':d.own&&!G.own[k]?'手帖取得':'',afford(d.cost)));}
     b.appendChild(g);});});}
 function decoRows(){const r=[];for(const k in DEC){const d=DEC[k];r.push([k,ITEMS[k].name,!!G.dd[k],d.own?d.hint:d.lv>1?d.lv+' 級開放':costText(d.cost)]);}LN.forEach((L,i)=>r.push(['ln'+i,L.n,!!G.dd['ln'+i],L.lv+' 級開放']));return r;}
-function trayExtra(d){d.push(['deco','佈置']);if(tool!=='hand'&&(DEC[tool]||lnOf(tool)>=0))d.push([tool,ITEMS[tool].name]);}
+function trayExtra(d){if(fish.length)d.push(['feed','餵食']);d.push(['deco','佈置']);if(tool!=='hand'&&(DEC[tool]||lnOf(tool)>=0))d.push([tool,ITEMS[tool].name]);}
 
 /* ---------- 視角：整座庭園比畫面大 ---------- */
-function homeCam(){cam.z=GS;cam.x=P.cx-W/GS/2;cam.y=P.cy-H/GS*.46;clampCam();}
+function homeCam(){cam.z=clamp(W/(P.rx*2.25),1,ZMAX);cam.x=P.cx-W/cam.z/2;cam.y=P.cy-H/cam.z*.47;clampCam();}
 
 /* ---------- 自訂池塘邊緣 ---------- */
 SHAPES.push({n:'自訂',h:[2,3,5],b:[.07,1.1,.05,2.3,.03,.4],kx:1,ky:1,custom:1});
