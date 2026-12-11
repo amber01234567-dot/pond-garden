@@ -1,7 +1,7 @@
 /* ---------- 生態：更多植物、水質、池中住客 ---------- */
 const ATLAS_X=[],PAINT={};
 function atlasExtra(J){for(const f of ATLAS_X)f(J);for(const k in PAINT){const p=PAINT[k],b=p.box;J(k,b[0],b[1],b[2],b[3],p.draw,Math.min(5,ak*(p.sz||1)*1.15));}}
-function iconExtra(c,k){if(k==='herb'+HID.weed){c.scale(.7,.7);drawWeed(c);return true;}if(k==='ln0'){c.scale(.74,.74);drawStep(c,2);return true;}const p=PAINT[k]||PAINT[k+'0']||PAINT[ICONK[k]]||ICONP[k];if(!p)return false;const b=p.box,m=Math.max(b[2]-b[0],b[3]-b[1]),s=Math.min(3,62/m);c.scale(s,s);c.translate(-(b[0]+b[2])/2,-(b[1]+b[3])/2);p.draw(c);return true;}
+function iconExtra(c,k){if(k==='herb'+HID.weed){c.scale(.7,.7);drawWeed(c);return true;}if(k==='ln0'){c.scale(.74,.74);drawStep(c,2);return true;}const p=PAINT[k]||PAINT[k+'0']||PAINT[ICONK[k]]||ICONP[k];if(!p)return false;const b=p.box,m=Math.max(b[2]-b[0],b[3]-b[1]),s=Math.min(3,62/m);c.scale(s,s);if(p.icon){const q=p.ib||b,m2=Math.max(q[2]-q[0],q[3]-q[1]);c.scale(m/m2,m/m2);c.translate(-(q[0]+q[2])/2,-(q[1]+q[3])/2);p.icon(c);return true;}c.translate(-(b[0]+b[2])/2,-(b[1]+b[3])/2);p.draw(c);return true;}
 const E=(c,x,y,rx,ry,rot,col)=>{c.fillStyle=col;c.beginPath();c.ellipse(x,y,rx,ry,rot||0,0,TAU);c.fill();};
 
 // 更多草花（8 到 15 種在岸上，16 到 19 是水邊和水裡的）

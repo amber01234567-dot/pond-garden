@@ -487,12 +487,7 @@ function buildGround(){
   const bg=c.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#3f6f3a');bg.addColorStop(.5,'#4a7d3f');bg.addColorStop(1,'#39653a');c.fillStyle=bg;c.fillRect(0,0,W,H);
   for(let i=0;i<W*H/9000;i++){const x=r()*W,y=r()*H,R=60+r()*150,lt=r()<.5;const gr=c.createRadialGradient(x,y,0,x,y,R);
     gr.addColorStop(0,lt?'rgba(140,190,84,.22)':'rgba(22,62,36,.24)');gr.addColorStop(1,lt?'rgba(140,190,84,0)':'rgba(22,62,36,0)');c.fillStyle=gr;c.beginPath();c.arc(x,y,R,0,TAU);c.fill();}
-  const gc=['#2c5a31','#3a6c35','#4d833c','#5f9642','#76aa4d','#93c160'];
-  const nd=Math.min(lite?30000:mobile?80000:120000,W*H/42|0);
-  for(let i=0;i<nd;i++){const x=r()*W,y=r()*H,q=r(),rr=1.2+r()*2.6;c.globalAlpha=.3+r()*.4;
-    c.fillStyle=gc[Math.min(5,q*q*6|0)];c.beginPath();c.arc(x+1,y+1.3,rr,0,TAU);c.fill();
-    if(q>.55){c.fillStyle=gc[Math.min(5,(q*q*6|0)+2)];c.beginPath();c.arc(x,y,rr*.6,0,TAU);c.fill();}}
-  c.globalAlpha=1;
+  groundMoss(c,r);
   // 岸：濕土、卵石
   c.save();c.shadowColor='rgba(40,48,30,.75)';c.shadowBlur=30*sc*gdpr;c.fillStyle='#5d5a44';pondPath(c,1.07);c.fill();c.restore();
   c.fillStyle='#857d62';pondPath(c,1.055);c.fill();
@@ -669,6 +664,16 @@ function spr(name,x,y,s,rot,a,nf){
   vx(ax,ay,p.u0,p.v0,a,nf,0,0);vx(bx,by,p.u1,p.v0,a,nf,0,0);vx(cx,cy,p.u0,p.v1,a,nf,0,0);
   vx(bx,by,p.u1,p.v0,a,nf,0,0);vx(dx,dy,p.u1,p.v1,a,nf,0,0);vx(cx,cy,p.u0,p.v1,a,nf,0,0);
 }
+// 任意仿射的貼圖：圖內座標 (px,py) 落在 o + px*u + py*v，用來把立面剪影倒成地上的影子
+function sprA(name,ox,oy,ux,uy,wx,wy,a,nf){
+  const p=SP[name];if(!p)return;
+  if(!gl){g2.save();g2.transform(ux,uy,wx,wy,ox,oy);g2.globalAlpha=a;g2.drawImage(atlasC,p.sx,p.sy,p.sw,p.sh,p.x0,p.y0,p.x1-p.x0,p.y1-p.y0);g2.restore();return;}
+  if(vn+48>VB.length)flush();
+  const ax=ox+p.x0*ux+p.y0*wx,ay=oy+p.x0*uy+p.y0*wy,bx=ox+p.x1*ux+p.y0*wx,by=oy+p.x1*uy+p.y0*wy,
+        cx=ox+p.x0*ux+p.y1*wx,cy=oy+p.x0*uy+p.y1*wy,dx=ox+p.x1*ux+p.y1*wx,dy=oy+p.x1*uy+p.y1*wy;
+  vx(ax,ay,p.u0,p.v0,a,nf,0,0);vx(bx,by,p.u1,p.v0,a,nf,0,0);vx(cx,cy,p.u0,p.v1,a,nf,0,0);
+  vx(bx,by,p.u1,p.v0,a,nf,0,0);vx(dx,dy,p.u1,p.v1,a,nf,0,0);vx(cx,cy,p.u0,p.v1,a,nf,0,0);
+}
 // 魚：把筆直的魚圖切成 18 段，依游動波形彎曲
 const SEG=18,FX0=.54,FX1=-.80,FH=FSH/2/FLB;
 const mAx=new Float32Array(SEG+1),mAy=new Float32Array(SEG+1),mBx=new Float32Array(SEG+1),mBy=new Float32Array(SEG+1),mCy=new Float32Array(SEG+1);
@@ -710,7 +715,7 @@ function drawItems(list){
         else if(o.st===4)spr('hb'+o.va,x,y,ls*lerp(.62,1,clamp((T-o.b0)/4,0,1)),rot,a,1);}}
     else if(o.k==='tree'){const ts=s*treeK(o),cn=TREES[o.va].can[SE],rot=(v-1.5)*.3;spr('mapleb0',x,y,ts,0,a,1);
       if(cn>=0){const sw=reduce?0:Math.sin(T*.6+o.s)*3;spr('cn'+cn,x+sw*ts,y+sw*.5*ts,ts,rot,a,1);}}
-    else if(DEC[o.k]&&DEC[o.k].rot)spr(o.k+'0',x,y,s,v*.7854,a,1);else spr(o.k+v,x,y,s,0,a,1);}
+    else if(DEC[o.k]&&DEC[o.k].name)drawDec(o,x,y,s,v,a);else spr(o.k+v,x,y,s,0,a,1);}
 }
 function drawOverlays(){
   for(let i=0;i<items.length;i++){const o=items[i];if(o.k==='tree'&&o.st<2&&nowMs>o.w)spr('drop',P.cx+o.u*P.rx,P.cy+o.v*P.ry-70*treeK(o)*o.sz-12+Math.sin(T*3+o.s)*4,1.5,0,1,0);}

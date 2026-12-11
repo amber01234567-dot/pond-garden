@@ -126,8 +126,10 @@ function stampsFor(t,pts,out){
     if(t===0){out.push(['step'+(i+pts.length)%5,x+(r()-.5)*10,y+(r()-.5)*10,r()*TAU,.5+r()*.08]);continue;}
     if(L.zig){const z=(Math.floor(d/84)%2?1:-1)*20;x+=nx*z;y+=ny*z;}
     if(L.arch)k=1+.24*Math.sin(Math.PI*tt);
-    out.push([L.s,x,y,L.al===2?an+1.5708:L.al===1?an+(L.br||L.top?0:(r()-.5)*.24):r()*TAU,k]);
-    if(L.rail&&i%3===0)for(const s of[-1,1])out.push([L.rail,x+nx*s*34*k,y+ny*s*34*k,an,1,1]);}
+    if(L.br){const hh=L.arch?10+16*Math.sin(Math.PI*tt):10;out.push(['p_bsh',x+hh*LX,y+hh*LY,an+1.5708,k,-1]);}
+    if(L.top)for(const hh of[7,14])out.push(['p_fsh',x+hh*LX,y+hh*LY,an,1,-1]);
+    out.push([L.s==='p_plank'&&i%3===1?'p_plank2':L.s,x,y,L.al===2?an+1.5708:L.al===1?an+(L.br||L.top?0:(r()-.5)*.24):r()*TAU,k]);
+    if(L.rail&&i%3===0)for(const s of[-1,1])out.push([L.rail,x+nx*s*27*k,y+ny*s*27*k,an,1,1]);}
 }
 function buildStamps(){
   const sig=P.cx+','+P.cy+','+P.rx+','+P.ry+','+pond.shape+','+paths.length;if(!pathsDirty&&sig===pSig)return;pSig=sig;pathsDirty=false;pStamps=[];
