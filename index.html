@@ -2452,6 +2452,7 @@ showFps();
 let rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(resize,120);});
 setTimeout(()=>toast(awayMsg(away),4600),700);
 if(location.hash==='#dev')Object.assign(window.__pond,{adv,env,api:{G:()=>G,items:()=>items,fish:()=>fish,place,harvest,waterTree,toW,depth,blob,P,VIS,HERBS,TREES,LOTUS,RES,COST,DECOR,HID,save,syncUI,setTool:t=>{tool=t;},used:()=>atlasUsed,simRun,simMissing,discTotal,lvl,discN,paths:()=>paths,lineCommit,cam,atlas:()=>[AW,AH,atlasM]}});
+if(location.hash==='#dev')window.__pond.addKoi=(k,gr)=>newKoi(k,gr==null?1:gr,true);
 requestAnimationFrame(frame);
 })();
 </script>
