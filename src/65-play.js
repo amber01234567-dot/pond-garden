@@ -25,6 +25,7 @@ function swirlMove(p,x,y){
 function playDraw(){
   const dt=Math.min(.1,Math.max(0,T-playT));playT=T;
   if(T-playS>1){playS=T;playSync();}
+  driftDraw();
   for(let i=food.length-1;i>=0;i--){const p=food[i];if(T-p.t>45){food.splice(i,1);continue;}if(T<p.t)continue;const k=Math.min(1,(T-p.t)*4);spr('pellet',p.x+Math.sin(T*1.3+p.s)*2,p.y+Math.cos(T*1.1+p.s)*2,.9+.5*(1-k),0,k*Math.min(1,(45-(T-p.t))/3),1);}
   if(whirl){const k=1-(T-whirl.t)/whirl.life;if(k<=0)whirl=null;else{const a=Math.min(1,k*2.5)*Math.min(1,(T-whirl.t)*3),s=1.25*(.8+.2*k),r=whirl.dir*T*2.6,co=Math.cos(r)*s,si=Math.sin(r)*s;
       sprA('whirl',whirl.x,whirl.y,co*whirl.dir,si*whirl.dir,-si,co,a*.85,1);if(((T*2)|0)!==(((T-dt)*2)|0))ripple(whirl.x,whirl.y,.45);}}

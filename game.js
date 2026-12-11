@@ -903,6 +903,7 @@ function up(e){
   if(p.obj){const o=p.obj;if((o.k==='lotus'||o.k==='herb')&&o.st===4){sel=null;harvest(o);return;}
     if(o.k==='tree'&&o.st<2&&Date.now()>o.w){sel=null;waterTree(o);return;}sel=sel===o?null:o;return;}
   if(visTap(x,y))return;
+  if(driftTap(x,y))return;
   const f=hitFish(x,y);
   if(f&&depth(x,y)>0){sel=sel===f?null:f;ripple(x,y,.7);return;}
   sel=null;
@@ -1194,7 +1195,7 @@ function fitG(){
   if(!Array.isArray(G.vis))G.vis=[];if(!Array.isArray(G.note))G.note=[];
   G.vis=G.vis.filter(v=>VIS[v.i]);
   G.wq=G.wq==null?58:clamp(+G.wq||0,0,100);G.mat.stone=G.mat.stone|0;G.mat.wood=G.mat.wood|0;G.co=+G.co||0;G.et=+G.et||0;G.vt=+G.vt||0;
-  murk=clamp((60-G.wq)/60,0,1);
+  murk=clamp((42-G.wq)/42,0,1);
 }
 // 把所有時間戳往前推，等於時間過了 sec 秒（試玩快轉和模擬用）
 function shift(sec){const ms=sec*1000;G.t0-=ms;G.co=(G.co||0)+ms;for(const o of items)if(o.k==='tree'){o.w-=ms;o.lt-=ms;}}
@@ -1235,7 +1236,7 @@ const wqName=()=>G.wq>=70?'清澈':G.wq>=35?'普通':'混濁';
 const fishCap=e=>3+e.size*3+e.weed;
 function ecoMinute(e){
   const over=Math.max(0,e.fish-fishCap(e));
-  const target=clamp(52+Math.min(30,e.weed*6)+(G.res.snail|0)*2+(e.live?8:0)+(G.auto?6:0)-over*8,5,100);
+  const target=clamp(62+Math.min(30,e.weed*6)+(G.res.snail|0)*2+(e.live?6:0)+(G.auto?6:0)-over*4,20,100);
   G.wq+=(target-G.wq)*.05;
   for(const r of RES){const cap=r.cap(e),n=G.res[r.id]|0;
     if(n>cap)G.res[r.id]=n-1;else if(n<cap&&Math.random()<r.p){G.res[r.id]=n+1;if(!G.dr[r.id]){G.dr[r.id]=1;G.note.push(r.name+'住進了池塘');}}}
@@ -1244,7 +1245,7 @@ function ecoMinute(e){
 function ecoStep(sec){
   G.et+=sec;let n=Math.min(1500,Math.floor(G.et/60));if(n<=0)return;G.et=n>=1500?0:G.et-n*60;
   let e=null;for(let i=0;i<n;i++){if(i%30===0)e=env();ecoMinute(e);}
-  murk=clamp((60-G.wq)/60,0,1);
+  murk=clamp((42-G.wq)/42,0,1);
 }
 PAINT.r_medaka={box:[-11,-5,11,5],sz:1.4,draw:c=>{E(c,-7,0,4,2.4,0,'rgba(210,200,160,.75)');E(c,1,0,7,2.6,0,'#d8c88a');E(c,2,-.5,5,1.2,0,'rgba(255,250,220,.7)');dot(c,6,-1,.8,'#222');}};
 PAINT.r_snail={box:[-9,-9,9,9],sz:1.2,draw:c=>{E(c,3,3,6,3,.4,'#8a8266');dot(c,0,0,6,'#5a4a34');c.strokeStyle='#8a7652';c.lineWidth=1.3;c.beginPath();c.arc(0,0,3.6,0,4.6);c.stroke();dot(c,-1.5,-1.5,1.4,'rgba(255,240,210,.5)');}};
@@ -1519,8 +1520,8 @@ const ARR=[
 const BREED=[['hiutsuri','showa','kohaku',.01],['yamabuki','ogon','ogon',.01],['shusui','asagi','kohaku',.01],['matsuba','ogon','asagi',.01],
   ['kujaku','shusui','platina',.005],['goshiki','asagi','sanke',.005],['koromo','kohaku','asagi',.005,'giant'],['ochiba','chagoi','platina',.005],
   ['ginrin','kohaku','platina',.0025,'giant'],['karasu','showa','chagoi',.0025,'night']];
-const LV_BREED=7,GROW_A=10*3600,GROW_G=60*3600;
-const sizeK=g=>g<1?lerp(.42,1,g):lerp(1,1.25,clamp(g-1,0,1));
+const LV_BREED=7,GROW_A=10*3600,GROW_G=30*3600;
+const sizeK=g=>g<1?lerp(.42,1,g):lerp(1,1.4,clamp(g-1,0,1));
 const koiStage=g=>g<.33?'魚苗':g<1?'幼魚':g<2?'成魚':'巨鯉';
 function fishSize(f){if(!f.L0)f.L0=f.len;f.len=f.L0*sizeK(f.gr==null?1:f.gr);}
 const koiInfo=f=>{const g=f.gr==null?1:f.gr;return KOI[f.k].name+'・'+koiStage(g)+(g<1?'（長大 '+Math.round(g*100)+'%）':g<2?'（離巨鯉 '+Math.round((g-1)*100)+'%）':'');};
@@ -1559,9 +1560,12 @@ const can=k=>lvl()>=(UNL[k]||1);
 const cntK=o=>{let n=0;for(const k in o)if(o[k])n++;return n;};
 const sumA=a=>{let n=0;for(const v of a)if(v)n++;return n;};
 function discN(){return sumA(G.dl)+sumA(G.dh)+sumA(G.dt)+cntK(G.dk)+cntK(G.dd)+cntK(G.dr)+cntK(G.dv);}
+// 照顧分：收成、餵魚、撿漂流物都算，讓等級不會只卡在圖鑑
+const careN=()=>Math.min(30,Math.floor(Math.sqrt(G.harv|0))+Math.floor(Math.sqrt((G.fe|0)*2))+Math.floor((G.dc|0)/4));
+const lvScore=()=>discN()+careN();
 function say(msg,quiet,ms){if(quiet){if(G.note.length<8)G.note.push(msg);}else toast(msg,ms||3600);}
 function lvlCheck(quiet){
-  const n=discN();let l=1;while(l<12&&n>=LV[l])l++;
+  const n=lvScore();let l=1;while(l<12&&n>=LV[l])l++;
   if(G.lvl==null){G.lvl=l;return;}           // 舊存檔第一次進來：直接給等級，不補發
   while(G.lvl<l){G.lvl++;const L=G.lvl;G.petals+=4+L*2;G.mat.stone=(G.mat.stone|0)+1;G.mat.wood=(G.mat.wood|0)+1;
     say('庭園升到 '+L+' 級：開放'+LVU[L-1],quiet,5200);if(!quiet){[0,2,4,7].forEach((q,i)=>setTimeout(()=>tone(SCALE[3+q],.08,2),i*110));buildTray();syncUI();}}
@@ -1664,7 +1668,7 @@ let progT=0;
 function progStep(d,sec,quiet){
   // 魚照真實時間長大：水不混濁才長，要長成巨鯉得水質清澈
   if(sec>0&&G.wq>=35)for(const f of fish){const g0=f.gr==null?1:f.gr;if(g0>=2)continue;let g=g0;
-    if(g<1)g=Math.min(1,g+sec/GROW_A);else if(G.wq>=70)g=Math.min(2,g+sec/GROW_G);
+    if(g<1)g=Math.min(1,g+sec/GROW_A);else if(G.wq>=55)g=Math.min(2,g+sec/GROW_G);
     if(g!==g0){f.gr=g;fishSize(f);if(g0<1&&g>=1)say('一尾'+KOI[f.k].name+'長成成魚了',quiet,2800);else if(g0<2&&g>=2)say('一尾'+KOI[f.k].name+'長成巨鯉了',quiet,3600);}}
   if(G.wq>=70)G.clr=(G.clr|0)+sec/60;else G.clr=0;
   progT+=sec;if(progT<5&&!quiet)return;progT=0;
@@ -1682,10 +1686,10 @@ function wishSheet(){wishCheck(false);openSheet('手帖',b=>{
   b.appendChild(mk('p','note','手帖沒有期限，做不做都不會少掉什麼。'));
   $('shT').textContent='手帖　'+done+' / '+WISH.length;});}
 function lvlSheet(){lvlCheck(false);openSheet('庭園　'+lvl()+' 級',b=>{
-  bookTabs(b,2);const n=discN(),L=lvl();
-  b.appendChild(mk('p','note','庭園等級看的是圖鑑發現了幾種。現在發現 '+n+' 種'+(L<12?'，再 '+(LV[L]-n)+' 種升到 '+(L+1)+' 級。':'。')));
+  bookTabs(b,2);const n=lvScore(),L=lvl();
+  b.appendChild(mk('p','note','庭園等級看圖鑑發現的種數，加上照顧分（收成、餵魚、撿漂流物）。現在圖鑑 '+discN()+' 種、照顧 '+careN()+' 分，合計 '+n+(L<12?'，再 '+(LV[L]-n)+' 就升到 '+(L+1)+' 級。':'。')));
   b.appendChild(mk('p','note','倉庫：花瓣 '+G.petals+'　石材 '+(G.mat.stone|0)+'　竹木 '+(G.mat.wood|0)));
-  LVU.forEach((t,i)=>{const p=mk('p','wish'+(i<L?' ok':''));p.append(mk('span',null,(i<L?'✓ ':'・')+(i+1)+' 級　'+t),mk('small',null,'發現 '+LV[i]+' 種'));b.appendChild(p);});});}
+  LVU.forEach((t,i)=>{const p=mk('p','wish'+(i<L?' ok':''));p.append(mk('span',null,(i<L?'✓ ':'・')+(i+1)+' 級　'+t),mk('small',null,'合計 '+LV[i]));b.appendChild(p);});});}
 /* ---------- 階段 C：大庭園、擺設目錄、畫線小徑與橋、自訂池塘 ---------- */
 const sh=(c,on)=>{c.shadowColor=on?'rgba(6,24,18,.4)':'rgba(0,0,0,0)';c.shadowBlur=on?12:0;c.shadowOffsetX=on?7:0;c.shadowOffsetY=on?11:0;};
 const RR=(c,x,y,w,h,r,col)=>{c.fillStyle=col;c.beginPath();if(c.roundRect)c.roundRect(x,y,w,h,r);else c.rect(x,y,w,h);c.fill();};
@@ -2261,6 +2265,7 @@ function swirlMove(p,x,y){
 function playDraw(){
   const dt=Math.min(.1,Math.max(0,T-playT));playT=T;
   if(T-playS>1){playS=T;playSync();}
+  driftDraw();
   for(let i=food.length-1;i>=0;i--){const p=food[i];if(T-p.t>45){food.splice(i,1);continue;}if(T<p.t)continue;const k=Math.min(1,(T-p.t)*4);spr('pellet',p.x+Math.sin(T*1.3+p.s)*2,p.y+Math.cos(T*1.1+p.s)*2,.9+.5*(1-k),0,k*Math.min(1,(45-(T-p.t))/3),1);}
   if(whirl){const k=1-(T-whirl.t)/whirl.life;if(k<=0)whirl=null;else{const a=Math.min(1,k*2.5)*Math.min(1,(T-whirl.t)*3),s=1.25*(.8+.2*k),r=whirl.dir*T*2.6,co=Math.cos(r)*s,si=Math.sin(r)*s;
       sprA('whirl',whirl.x,whirl.y,co*whirl.dir,si*whirl.dir,-si,co,a*.85,1);if(((T*2)|0)!==(((T-dt)*2)|0))ripple(whirl.x,whirl.y,.45);}}
@@ -2277,12 +2282,13 @@ function awayRows(a,b){const r=[];
   if(gi>0)r.push(['魚',gi+' 尾成魚長成了巨鯉']);if(up+gi>0)r.push(['魚',(up+gi)+' 尾幼魚長成了成魚']);else if(yo>0)r.push(['魚',yo+' 尾魚苗長成了幼魚']);
   if(a.fish&&b.fish>=a.fish){const k=(b.size/b.fish)/(a.size/a.fish)-1;if(k>=.01&&gi<=0&&up+gi<=0)r.push(['魚','魚群又長大了一圈（約 '+Math.max(1,Math.round(k*100))+'%）']);}
   for(const n of [...new Set(G.note.splice(0))].slice(0,5))r.push(['記',n]);
+  if(drift.length)r.push(['漂','水面漂來 '+drift.length+' 片'+['花瓣','葉子','紅葉','雪花瓣'][SE]+'，點它撿起來']);
   if(b.food>a.food)r.push(['飼','飼料補到 '+b.food+' 份，可以餵魚了']);
   if(b.lvl>a.lvl)r.push(['庭','庭園升到 '+b.lvl+' 級']);
   return r;}
 function awayShow(a,sec,away){
   if(!(sec>=600)||!fish.length&&!items.length){toast(awayMsg(away),4600);return;}
-  const rows=awayRows(a,snap()),h=Math.floor(sec/3600),m=Math.round(sec%3600/60);
+  driftSpawn(sec);const rows=awayRows(a,snap()),h=Math.floor(sec/3600),m=Math.round(sec%3600/60);
   openSheet('你不在的時候',b=>{b.appendChild(mk('p','note','離開了 '+(h?h+' 小時 ':'')+m+' 分鐘。'));
     if(!rows.length)b.appendChild(mk('p',null,'水面靜靜的。點點水面、餵餵魚，花和魚才會繼續長。'));
     for(const q of rows){const d=mk('div','aw');d.append(mk('b',null,q[0]),mk('span',null,q[1]));b.appendChild(d);}
@@ -2294,6 +2300,16 @@ function simHourly(days,per,min){per=per||14;min=min||10;simOn=true;const out={n
       out.n++;if(!any){out.empty++;if(out.first.length<8)out.first.push('d'+(d+1)+'s'+(s+1));}G.note.length=0;simSession(min);}}
   finally{simOn=false;}
   G.note.length=0;sparks.length=0;ripples.length=0;sDirty=true;pathsDirty=true;out.lvl=lvl();out.fish=fish.length;return out;}
+
+/* 漂流物：離開越久，水面漂來越多，回來點它撿 */
+let drift=[];
+function driftSpawn(sec){const n=Math.min(6,Math.floor(sec/900))-drift.length;for(let i=0;i<n;i++){let x,y,k=0;do{const a=Math.random()*TAU,d=.15+Math.random()*.6;x=P.cx+Math.cos(a)*P.rx*d;y=P.cy+Math.sin(a)*P.ry*d;}while(depth(x,y)<.12&&++k<20);
+  const[u,v]=toUV(x,y);drift.push({u,v,c:[3,4,[0,1,2][i%3],3][SE],s:Math.random()*9});}}
+function driftDraw(){for(let i=0;i<drift.length;i++){const d=drift[i],x=P.cx+d.u*P.rx+Math.sin(T*.4+d.s)*9,y=P.cy+d.v*P.ry+Math.cos(T*.33+d.s)*7;
+  spr('spark',x,y,2.2+Math.sin(T*2+d.s)*.5,0,.5,0);spr('leaf'+d.c,x,y,2.6,d.s+T*.2,1,1);}}
+function driftTap(x,y){for(let i=0;i<drift.length;i++){const d=drift[i],dx=P.cx+d.u*P.rx,dy=P.cy+d.v*P.ry;if(Math.hypot(x-dx,y-dy)<44){drift.splice(i,1);G.dc=(G.dc|0)+1;G.petals+=2;let m='撿到花瓣 2 片';
+    if(Math.random()<.25){const w=Math.random()<.5;G.mat[w?'wood':'stone']=(G.mat[w?'wood':'stone']|0)+1;m+=w?'、竹木 1':'、石材 1';}
+    ripple(dx,dy,.6);for(let j=0;j<6;j++)sparks.push({x:dx,y:dy,vx:(Math.random()-.5)*70,vy:(Math.random()-.5)*70,t:T,life:.8+Math.random()*.5});tone(SCALE[5],.07,1.6);toast(m,1800);lvlCheck(false);syncUI();save();return true;}}return false;}
 /* ---------- 代玩小幫手：照一般玩家的玩法自動玩，用來驗證一個月的節奏，也給預覽用 ---------- */
 function simSpot(kind,minD,va){
   for(let n=0;n<80;n++){const a=Math.random()*TAU;let r;

@@ -28,8 +28,8 @@ const ARR=[
 const BREED=[['hiutsuri','showa','kohaku',.01],['yamabuki','ogon','ogon',.01],['shusui','asagi','kohaku',.01],['matsuba','ogon','asagi',.01],
   ['kujaku','shusui','platina',.005],['goshiki','asagi','sanke',.005],['koromo','kohaku','asagi',.005,'giant'],['ochiba','chagoi','platina',.005],
   ['ginrin','kohaku','platina',.0025,'giant'],['karasu','showa','chagoi',.0025,'night']];
-const LV_BREED=7,GROW_A=10*3600,GROW_G=60*3600;
-const sizeK=g=>g<1?lerp(.42,1,g):lerp(1,1.25,clamp(g-1,0,1));
+const LV_BREED=7,GROW_A=10*3600,GROW_G=30*3600;
+const sizeK=g=>g<1?lerp(.42,1,g):lerp(1,1.4,clamp(g-1,0,1));
 const koiStage=g=>g<.33?'魚苗':g<1?'幼魚':g<2?'成魚':'巨鯉';
 function fishSize(f){if(!f.L0)f.L0=f.len;f.len=f.L0*sizeK(f.gr==null?1:f.gr);}
 const koiInfo=f=>{const g=f.gr==null?1:f.gr;return KOI[f.k].name+'・'+koiStage(g)+(g<1?'（長大 '+Math.round(g*100)+'%）':g<2?'（離巨鯉 '+Math.round((g-1)*100)+'%）':'');};
@@ -68,9 +68,12 @@ const can=k=>lvl()>=(UNL[k]||1);
 const cntK=o=>{let n=0;for(const k in o)if(o[k])n++;return n;};
 const sumA=a=>{let n=0;for(const v of a)if(v)n++;return n;};
 function discN(){return sumA(G.dl)+sumA(G.dh)+sumA(G.dt)+cntK(G.dk)+cntK(G.dd)+cntK(G.dr)+cntK(G.dv);}
+// 照顧分：收成、餵魚、撿漂流物都算，讓等級不會只卡在圖鑑
+const careN=()=>Math.min(30,Math.floor(Math.sqrt(G.harv|0))+Math.floor(Math.sqrt((G.fe|0)*2))+Math.floor((G.dc|0)/4));
+const lvScore=()=>discN()+careN();
 function say(msg,quiet,ms){if(quiet){if(G.note.length<8)G.note.push(msg);}else toast(msg,ms||3600);}
 function lvlCheck(quiet){
-  const n=discN();let l=1;while(l<12&&n>=LV[l])l++;
+  const n=lvScore();let l=1;while(l<12&&n>=LV[l])l++;
   if(G.lvl==null){G.lvl=l;return;}           // 舊存檔第一次進來：直接給等級，不補發
   while(G.lvl<l){G.lvl++;const L=G.lvl;G.petals+=4+L*2;G.mat.stone=(G.mat.stone|0)+1;G.mat.wood=(G.mat.wood|0)+1;
     say('庭園升到 '+L+' 級：開放'+LVU[L-1],quiet,5200);if(!quiet){[0,2,4,7].forEach((q,i)=>setTimeout(()=>tone(SCALE[3+q],.08,2),i*110));buildTray();syncUI();}}
@@ -173,7 +176,7 @@ let progT=0;
 function progStep(d,sec,quiet){
   // 魚照真實時間長大：水不混濁才長，要長成巨鯉得水質清澈
   if(sec>0&&G.wq>=35)for(const f of fish){const g0=f.gr==null?1:f.gr;if(g0>=2)continue;let g=g0;
-    if(g<1)g=Math.min(1,g+sec/GROW_A);else if(G.wq>=70)g=Math.min(2,g+sec/GROW_G);
+    if(g<1)g=Math.min(1,g+sec/GROW_A);else if(G.wq>=55)g=Math.min(2,g+sec/GROW_G);
     if(g!==g0){f.gr=g;fishSize(f);if(g0<1&&g>=1)say('一尾'+KOI[f.k].name+'長成成魚了',quiet,2800);else if(g0<2&&g>=2)say('一尾'+KOI[f.k].name+'長成巨鯉了',quiet,3600);}}
   if(G.wq>=70)G.clr=(G.clr|0)+sec/60;else G.clr=0;
   progT+=sec;if(progT<5&&!quiet)return;progT=0;
@@ -191,7 +194,7 @@ function wishSheet(){wishCheck(false);openSheet('手帖',b=>{
   b.appendChild(mk('p','note','手帖沒有期限，做不做都不會少掉什麼。'));
   $('shT').textContent='手帖　'+done+' / '+WISH.length;});}
 function lvlSheet(){lvlCheck(false);openSheet('庭園　'+lvl()+' 級',b=>{
-  bookTabs(b,2);const n=discN(),L=lvl();
-  b.appendChild(mk('p','note','庭園等級看的是圖鑑發現了幾種。現在發現 '+n+' 種'+(L<12?'，再 '+(LV[L]-n)+' 種升到 '+(L+1)+' 級。':'。')));
+  bookTabs(b,2);const n=lvScore(),L=lvl();
+  b.appendChild(mk('p','note','庭園等級看圖鑑發現的種數，加上照顧分（收成、餵魚、撿漂流物）。現在圖鑑 '+discN()+' 種、照顧 '+careN()+' 分，合計 '+n+(L<12?'，再 '+(LV[L]-n)+' 就升到 '+(L+1)+' 級。':'。')));
   b.appendChild(mk('p','note','倉庫：花瓣 '+G.petals+'　石材 '+(G.mat.stone|0)+'　竹木 '+(G.mat.wood|0)));
-  LVU.forEach((t,i)=>{const p=mk('p','wish'+(i<L?' ok':''));p.append(mk('span',null,(i<L?'✓ ':'・')+(i+1)+' 級　'+t),mk('small',null,'發現 '+LV[i]+' 種'));b.appendChild(p);});});}
+  LVU.forEach((t,i)=>{const p=mk('p','wish'+(i<L?' ok':''));p.append(mk('span',null,(i<L?'✓ ':'・')+(i+1)+' 級　'+t),mk('small',null,'合計 '+LV[i]));b.appendChild(p);});});}

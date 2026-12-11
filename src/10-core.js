@@ -903,6 +903,7 @@ function up(e){
   if(p.obj){const o=p.obj;if((o.k==='lotus'||o.k==='herb')&&o.st===4){sel=null;harvest(o);return;}
     if(o.k==='tree'&&o.st<2&&Date.now()>o.w){sel=null;waterTree(o);return;}sel=sel===o?null:o;return;}
   if(visTap(x,y))return;
+  if(driftTap(x,y))return;
   const f=hitFish(x,y);
   if(f&&depth(x,y)>0){sel=sel===f?null:f;ripple(x,y,.7);return;}
   sel=null;

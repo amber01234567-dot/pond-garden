@@ -68,7 +68,7 @@ function fitG(){
   if(!Array.isArray(G.vis))G.vis=[];if(!Array.isArray(G.note))G.note=[];
   G.vis=G.vis.filter(v=>VIS[v.i]);
   G.wq=G.wq==null?58:clamp(+G.wq||0,0,100);G.mat.stone=G.mat.stone|0;G.mat.wood=G.mat.wood|0;G.co=+G.co||0;G.et=+G.et||0;G.vt=+G.vt||0;
-  murk=clamp((60-G.wq)/60,0,1);
+  murk=clamp((42-G.wq)/42,0,1);
 }
 // 把所有時間戳往前推，等於時間過了 sec 秒（試玩快轉和模擬用）
 function shift(sec){const ms=sec*1000;G.t0-=ms;G.co=(G.co||0)+ms;for(const o of items)if(o.k==='tree'){o.w-=ms;o.lt-=ms;}}
@@ -109,7 +109,7 @@ const wqName=()=>G.wq>=70?'清澈':G.wq>=35?'普通':'混濁';
 const fishCap=e=>3+e.size*3+e.weed;
 function ecoMinute(e){
   const over=Math.max(0,e.fish-fishCap(e));
-  const target=clamp(52+Math.min(30,e.weed*6)+(G.res.snail|0)*2+(e.live?8:0)+(G.auto?6:0)-over*8,5,100);
+  const target=clamp(62+Math.min(30,e.weed*6)+(G.res.snail|0)*2+(e.live?6:0)+(G.auto?6:0)-over*4,20,100);
   G.wq+=(target-G.wq)*.05;
   for(const r of RES){const cap=r.cap(e),n=G.res[r.id]|0;
     if(n>cap)G.res[r.id]=n-1;else if(n<cap&&Math.random()<r.p){G.res[r.id]=n+1;if(!G.dr[r.id]){G.dr[r.id]=1;G.note.push(r.name+'住進了池塘');}}}
@@ -118,7 +118,7 @@ function ecoMinute(e){
 function ecoStep(sec){
   G.et+=sec;let n=Math.min(1500,Math.floor(G.et/60));if(n<=0)return;G.et=n>=1500?0:G.et-n*60;
   let e=null;for(let i=0;i<n;i++){if(i%30===0)e=env();ecoMinute(e);}
-  murk=clamp((60-G.wq)/60,0,1);
+  murk=clamp((42-G.wq)/42,0,1);
 }
 PAINT.r_medaka={box:[-11,-5,11,5],sz:1.4,draw:c=>{E(c,-7,0,4,2.4,0,'rgba(210,200,160,.75)');E(c,1,0,7,2.6,0,'#d8c88a');E(c,2,-.5,5,1.2,0,'rgba(255,250,220,.7)');dot(c,6,-1,.8,'#222');}};
 PAINT.r_snail={box:[-9,-9,9,9],sz:1.2,draw:c=>{E(c,3,3,6,3,.4,'#8a8266');dot(c,0,0,6,'#5a4a34');c.strokeStyle='#8a7652';c.lineWidth=1.3;c.beginPath();c.arc(0,0,3.6,0,4.6);c.stroke();dot(c,-1.5,-1.5,1.4,'rgba(255,240,210,.5)');}};
