@@ -2281,7 +2281,7 @@ function awayRows(a,b){const r=[];
   if(b.lvl>a.lvl)r.push(['庭','庭園升到 '+b.lvl+' 級']);
   return r;}
 function awayShow(a,sec,away){
-  if(sec<600||!fish.length&&!items.length){toast(awayMsg(away),4600);return;}
+  if(!(sec>=600)||!fish.length&&!items.length){toast(awayMsg(away),4600);return;}
   const rows=awayRows(a,snap()),h=Math.floor(sec/3600),m=Math.round(sec%3600/60);
   openSheet('你不在的時候',b=>{b.appendChild(mk('p','note','離開了 '+(h?h+' 小時 ':'')+m+' 分鐘。'));
     if(!rows.length)b.appendChild(mk('p',null,'水面靜靜的。點點水面、餵餵魚，花和魚才會繼續長。'));
