@@ -2051,10 +2051,10 @@ let wxLast=0;
 let shotReq=0;
 function photoMode(){closeSheet();document.body.classList.add('photo');toast('點一下畫面就會把介面叫回來',2600);}
 function shotNow(){shotReq=0;try{cv.toBlob(b=>{if(!b){toast('這個瀏覽器不能存圖，請直接截圖');return;}const f=new File([b],'pond-garden.png',{type:'image/png'});
-  if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(()=>{});return;}
-  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='pond-garden.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('已經存成圖片。如果沒有下載，請直接用手機截圖',3600);},'image/png');}catch(e){toast('這裡不能存圖，請直接截圖');}}
+  if(navigator.canShare&&navigator.canShare({files:[f]})){document.body.classList.remove('photo');navigator.share({files:[f]}).catch(()=>{});return;}
+  photoMode();toast('這裡不能直接存圖。介面已經藏起來了，請用手機截圖；點一下畫面叫回介面',4600);},'image/png');}catch(e){toast('這裡不能存圖，請直接截圖');}}
 function photoPanel(b){b.appendChild(mk('h3',null,'拍照'));const o=mk('div','opts');
-  const a=mk('button','opt','藏起介面');a.addEventListener('click',photoMode);const s=mk('button','opt','存成圖片');s.addEventListener('click',()=>{closeSheet();document.body.classList.add('photo');setTimeout(()=>{shotReq=1;},350);setTimeout(()=>document.body.classList.remove('photo'),1200);});
+  const a=mk('button','opt','藏起介面');a.addEventListener('click',photoMode);const s=mk('button','opt','存成圖片');s.addEventListener('click',()=>{closeSheet();document.body.classList.add('photo');setTimeout(()=>{shotReq=1;},350);});
   o.append(a,s);b.appendChild(o);}
 /* ---------- 代玩小幫手：照一般玩家的玩法自動玩，用來驗證一個月的節奏，也給預覽用 ---------- */
 function simSpot(kind,minD,va){
