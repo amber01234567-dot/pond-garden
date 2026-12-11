@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>水庭 池塘庭園</title>
+<meta name="claude:search" content="水庭是一個放鬆的池塘庭園養成小遊戲原型，以手機直式為主。從一座空池塘和三顆蓮子開始：把蓮子種進水裡，點水面讓水活起來，蓮花就會從芽、嫩葉、荷葉、花苞一路長到開花；收成可以得到更多蓮子、花瓣和新品種，花瓣可以換石頭、飛石、苔球、花叢、石燈籠和楓樹。荷葉長大後錦鯉會自己游來。池塘的形狀和大小可以換，每樣東西可以換樣式和大小。有圖鑑、離線進度和本機存檔，沒有時間壓力，什麼都不會死。療癒系箱庭、zen garden、koi pond 類型。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700&family=Noto+Sans+TC:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* 佈局：全螢幕畫布，上方浮一列小控制鈕，下方浮一條可橫向捲動的物件盤 */
+  --ink:#f3efe4;          /* 介面文字 */
+  --ink-dim:#c9cfc4;      /* 次要文字 */
+  --panel:rgba(22,38,36,.62); /* 霧面深綠面板 */
+  --panel-line:rgba(243,239,228,.16);
+  --accent:#e8b65a;       /* 燈籠暖光 */
+  --moss:#27402f;         /* 頁面底色 */
+  --display:"Noto Serif TC","Songti TC","PMingLiU",serif;
+  --body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--moss);color:var(--ink);font-family:var(--body);overscroll-behavior:none}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+.top{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:calc(10px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 0 calc(16px + env(safe-area-inset-left));pointer-events:none}
+.brand{pointer-events:auto;cursor:pointer;display:flex;align-items:baseline;gap:10px;text-shadow:0 1px 8px rgba(0,0,0,.45)}
+.brand h1{font-family:var(--display);font-weight:700;font-size:22px;letter-spacing:.3em;margin:0}
+.brand span{font-size:12px;color:var(--ink-dim);letter-spacing:.08em}
+.tools{display:flex;gap:8px;pointer-events:auto}
+.ib{width:40px;height:40px;border-radius:50%;border:1px solid var(--panel-line);background:var(--panel);color:var(--ink);
+  display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:0}
+.ib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ib[aria-pressed="true"]{color:var(--accent);border-color:rgba(232,182,90,.5)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tray{position:fixed;left:0;right:0;bottom:0;padding:0 0 calc(10px + env(safe-area-inset-bottom));pointer-events:none}
+.tray-in{pointer-events:auto;margin:0 auto;max-width:max-content;width:calc(100% - 20px);display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;
+  padding:6px;border-radius:20px;background:var(--panel);border:1px solid var(--panel-line);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.tray-in::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;width:62px;border:1px solid transparent;background:none;color:var(--ink-dim);border-radius:14px;padding:5px 0 5px;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;gap:1px;font:400 11px/1.3 var(--body);letter-spacing:.04em}
+.chip canvas{width:44px;height:44px;display:block}
+.chip[aria-pressed="true"]{background:rgba(243,239,228,.13);border-color:rgba(232,182,90,.55);color:var(--ink)}
+.chip .sub{font-size:10px;color:var(--accent);letter-spacing:.02em}
+.chip.dim canvas{opacity:.45}.chip.dim .sub{color:var(--ink-dim)}
+.sep{flex:0 0 1px;background:var(--panel-line);margin:8px 3px}
+#toast{position:fixed;left:50%;bottom:calc(126px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:calc(100% - 32px);
+  padding:9px 16px;border-radius:999px;background:var(--panel);border:1px solid var(--panel-line);font-size:13px;letter-spacing:.04em;text-align:center;
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);opacity:0;transition:opacity .4s;pointer-events:none}
+#toast.on{opacity:1}
+#act{position:fixed;transform:translate(-50%,-100%);display:none;gap:2px;padding:3px;border-radius:999px;border:1px solid var(--panel-line);background:var(--panel);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#act button{white-space:nowrap;padding:7px 12px;border-radius:999px;border:0;background:none;color:var(--ink);font:500 13px var(--body);cursor:pointer}
+#act button:active{background:rgba(243,239,228,.14)}
+#hud{position:fixed;left:calc(14px + env(safe-area-inset-left));top:calc(58px + env(safe-area-inset-top));display:flex;align-items:center;gap:10px;padding:6px 12px;border-radius:999px;
+  background:var(--panel);border:1px solid var(--panel-line);font-size:12px;letter-spacing:.04em;font-variant-numeric:tabular-nums;pointer-events:none;
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.hw{width:54px;height:6px;border-radius:3px;background:rgba(243,239,228,.16);overflow:hidden;display:block}
+.hw i{display:block;height:100%;width:0;background:#8fd3cf;border-radius:3px;transition:width .5s}
+#hwt{min-width:30px;color:#bfe6e2}#hpt{color:#f3c9d6}
+#tip{position:fixed;left:calc(14px + env(safe-area-inset-left));top:calc(96px + env(safe-area-inset-top));max-width:calc(100% - 28px);display:none;padding:6px 12px;border-radius:12px;
+  background:rgba(22,38,36,.5);font-size:12px;letter-spacing:.04em;color:var(--ink);pointer-events:none;text-shadow:0 1px 6px rgba(0,0,0,.5)}
+#sheet{position:fixed;inset:0;display:none;align-items:flex-end;justify-content:center;background:rgba(8,16,16,.45)}
+#sheet.on{display:flex}
+.sh{width:min(560px,100%);max-height:76vh;overflow-y:auto;background:rgba(22,38,36,.95);border:1px solid var(--panel-line);border-bottom:0;border-radius:20px 20px 0 0;
+  padding:14px 16px calc(18px + env(safe-area-inset-bottom))}
+.shh{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.shh h2{font:700 18px var(--display);letter-spacing:.16em;margin:0}
+.sh h3{font:500 12px var(--body);letter-spacing:.14em;color:var(--ink-dim);margin:14px 0 8px}
+.sh .note{font-size:12px;line-height:1.7;color:var(--ink-dim);margin:12px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.cell{text-align:center;padding:8px 4px 10px;border-radius:14px;background:rgba(243,239,228,.05)}
+.cell canvas{width:66px;height:66px;display:block;margin:0 auto}
+.cell b{display:block;font:500 13px var(--body);margin-top:2px}
+.cell small{display:block;font-size:11px;line-height:1.5;color:var(--ink-dim);margin-top:2px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{padding:8px 10px;min-width:62px;border-radius:14px;border:1px solid var(--panel-line);background:none;color:var(--ink);font:500 13px var(--body);cursor:pointer;text-align:center}
+.opt canvas{width:48px;height:48px;display:block;margin:0 auto 2px}
+.opt[aria-pressed="true"]{border-color:rgba(232,182,90,.7);background:rgba(232,182,90,.12)}
+.wide{width:100%;padding:11px;border-radius:12px;border:1px solid var(--panel-line);background:none;color:var(--ink-dim);font:500 13px var(--body);cursor:pointer;margin-top:6px}
+#ring{position:fixed;left:0;top:0;display:none;border:2px dashed rgba(255,236,190,.9);border-radius:50%;pointer-events:none;will-change:transform}
+#fps{position:fixed;right:calc(12px + env(safe-area-inset-right));top:calc(58px + env(safe-area-inset-top));display:none;padding:5px 10px;border-radius:10px;border:1px solid var(--panel-line);
+  background:var(--panel);color:var(--ink);font:400 11px/1.4 var(--body);font-variant-numeric:tabular-nums;letter-spacing:.02em;cursor:pointer;text-align:left}
+#dialog{position:fixed;inset:0;display:none;place-items:center;background:rgba(8,16,16,.5);padding:16px}
+#dialog.on{display:grid}
+.card{width:min(320px,100%);padding:22px 20px 16px;border-radius:18px;background:rgba(22,38,36,.92);border:1px solid var(--panel-line);text-align:center}
+.card h2{font:700 18px var(--display);letter-spacing:.12em;margin:0 0 8px}
+.card p{font-size:13px;line-height:1.7;color:var(--ink-dim);margin:0 0 18px}
+.row{display:flex;gap:10px}
+.row button{flex:1;padding:10px;border-radius:12px;border:1px solid var(--panel-line);background:none;color:var(--ink);font:500 14px var(--body);cursor:pointer}
+.row .go{background:var(--accent);color:#2a2112;border-color:transparent}
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="池塘庭園畫面"></canvas>
+
+<div class="top">
+  <div class="brand" id="brand"><h1>水庭</h1></div>
+  <div class="tools">
+    <button class="ib" id="bZoom" aria-pressed="false" aria-label="拉近或拉遠" title="拉近或拉遠">
+      <svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.500 15.500L20 20M8 10.500h5M10.500 8v5"/></svg></button>
+    <button class="ib" id="bNight" aria-pressed="false" aria-label="切換日夜" title="切換日夜">
+      <svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.500 10.500z"/></svg></button>
+    <button class="ib" id="bSound" aria-pressed="true" aria-label="聲音開關" title="聲音開關">
+      <svg viewBox="0 0 24 24"><path d="M4 10v4h3l5 4V6L7 10H4z"/><path id="wav" d="M16 9a4 4 0 0 1 0 6M18.500 6.500a8 8 0 0 1 0 11"/></svg></button>
+    <button class="ib" id="bBook" aria-label="圖鑑" title="圖鑑">
+      <svg viewBox="0 0 24 24"><path d="M12 7v12M12 7c-2-1.5-4.5-2-7-2v12c2.5 0 5 .5 7 2M12 7c2-1.5 4.5-2 7-2v12c-2.5 0-5 .5-7 2"/></svg></button>
+    <button class="ib" id="bPond" aria-label="池塘的形狀與大小" title="池塘的形狀與大小">
+      <svg viewBox="0 0 24 24"><path d="M4 12.5c0-4.5 3-7.5 7.5-7.500 5 0 8.500 2.500 8.500 6.500s-3.500 7.500-8.500 7.500c-4.500 0-7.500-2.500-7.500-6.500z"/><path d="M8 12.500c1.300-1 2.700-1 4 0s2.700 1 4 0"/></svg></button>
+  </div>
+</div>
+
+<div class="tray"><div class="tray-in" id="tray"></div></div>
+<div id="ring"></div>
+<button id="fps" aria-label="幀率與畫質，點一下切換畫質"></button>
+<div id="toast" role="status"></div>
+<div id="hud"><span class="hw"><i id="hbar"></i></span><span id="hwt"></span><span id="hpt"></span><span id="hfi"></span></div>
+<div id="tip" role="status"></div>
+<div id="act"><button id="aVar">樣式</button><button id="aSize">大小</button><button id="aDel">收回</button></div>
+<div id="sheet"><div class="sh"><div class="shh"><h2 id="shT"></h2><button class="ib" id="shX" aria-label="關閉"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="shB"></div></div></div>
+
+<div id="dialog">
+  <div class="card">
+    <h2>重新開始</h2>
+    <p>會清掉現在的池塘和圖鑑，回到空池塘和三顆蓮子。</p>
+    <div class="row"><button id="dNo">保留</button><button class="go" id="dYes">重新開始</button></div>
+  </div>
+</div>
+

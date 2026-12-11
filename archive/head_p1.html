@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>水庭 池塘庭園</title>
+<meta name="claude:search" content="水庭是一個放鬆的池塘庭園佈置小遊戲原型，以手機直式為主。玩家從俯視角度在池塘裡放錦鯉、荷葉和蓮花，在岸邊擺石頭、飛石、苔球、花叢、石燈籠和楓樹，點水面會起漣漪並發出五聲音階的水琴音。可以切換日夜，夜晚有燈籠光和螢火蟲，雙指或滾輪可以拉近觀賞。沒有時間壓力也沒有金錢系統，屬於療癒系箱庭、zen garden、koi pond 類型。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700&family=Noto+Sans+TC:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* 佈局：全螢幕畫布，上方浮一列小控制鈕，下方浮一條可橫向捲動的物件盤 */
+  --ink:#f3efe4;          /* 介面文字 */
+  --ink-dim:#c9cfc4;      /* 次要文字 */
+  --panel:rgba(22,38,36,.62); /* 霧面深綠面板 */
+  --panel-line:rgba(243,239,228,.16);
+  --accent:#e8b65a;       /* 燈籠暖光 */
+  --moss:#27402f;         /* 頁面底色 */
+  --display:"Noto Serif TC","Songti TC","PMingLiU",serif;
+  --body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--moss);color:var(--ink);font-family:var(--body);overscroll-behavior:none}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+.top{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:calc(10px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 0 calc(16px + env(safe-area-inset-left));pointer-events:none}
+.brand{pointer-events:auto;cursor:pointer;display:flex;align-items:baseline;gap:10px;text-shadow:0 1px 8px rgba(0,0,0,.45)}
+.brand h1{font-family:var(--display);font-weight:700;font-size:22px;letter-spacing:.3em;margin:0}
+.brand span{font-size:12px;color:var(--ink-dim);letter-spacing:.08em}
+.tools{display:flex;gap:8px;pointer-events:auto}
+.ib{width:40px;height:40px;border-radius:50%;border:1px solid var(--panel-line);background:var(--panel);color:var(--ink);
+  display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:0}
+.ib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ib[aria-pressed="true"]{color:var(--accent);border-color:rgba(232,182,90,.5)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tray{position:fixed;left:0;right:0;bottom:0;padding:0 0 calc(10px + env(safe-area-inset-bottom));pointer-events:none}
+.tray-in{pointer-events:auto;margin:0 auto;max-width:max-content;width:calc(100% - 20px);display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;
+  padding:6px;border-radius:20px;background:var(--panel);border:1px solid var(--panel-line);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.tray-in::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;width:58px;border:1px solid transparent;background:none;color:var(--ink-dim);border-radius:14px;padding:5px 0 5px;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;gap:1px;font:400 11px/1.3 var(--body);letter-spacing:.04em}
+.chip canvas{width:44px;height:44px;display:block}
+.chip[aria-pressed="true"]{background:rgba(243,239,228,.13);border-color:rgba(232,182,90,.55);color:var(--ink)}
+.sep{flex:0 0 1px;background:var(--panel-line);margin:8px 3px}
+#toast{position:fixed;left:50%;bottom:calc(112px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:calc(100% - 32px);
+  padding:9px 16px;border-radius:999px;background:var(--panel);border:1px solid var(--panel-line);font-size:13px;letter-spacing:.04em;text-align:center;
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);opacity:0;transition:opacity .4s;pointer-events:none}
+#toast.on{opacity:1}
+#remove{position:fixed;white-space:nowrap;transform:translate(-50%,-100%);padding:7px 14px;border-radius:999px;border:1px solid var(--panel-line);background:var(--panel);
+  color:var(--ink);font:500 13px var(--body);cursor:pointer;display:none;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#ring{position:fixed;left:0;top:0;display:none;border:2px dashed rgba(255,236,190,.9);border-radius:50%;pointer-events:none;will-change:transform}
+#fps{position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(58px + env(safe-area-inset-top));display:none;padding:5px 10px;border-radius:10px;border:1px solid var(--panel-line);
+  background:var(--panel);color:var(--ink);font:400 11px/1.4 var(--body);font-variant-numeric:tabular-nums;letter-spacing:.02em;cursor:pointer;text-align:left}
+#dialog{position:fixed;inset:0;display:none;place-items:center;background:rgba(8,16,16,.5);padding:16px}
+#dialog.on{display:grid}
+.card{width:min(320px,100%);padding:22px 20px 16px;border-radius:18px;background:rgba(22,38,36,.92);border:1px solid var(--panel-line);text-align:center}
+.card h2{font:700 18px var(--display);letter-spacing:.12em;margin:0 0 8px}
+.card p{font-size:13px;line-height:1.7;color:var(--ink-dim);margin:0 0 18px}
+.row{display:flex;gap:10px}
+.row button{flex:1;padding:10px;border-radius:12px;border:1px solid var(--panel-line);background:none;color:var(--ink);font:500 14px var(--body);cursor:pointer}
+.row .go{background:var(--accent);color:#2a2112;border-color:transparent}
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="池塘庭園畫面"></canvas>
+
+<div class="top">
+  <div class="brand" id="brand"><h1>水庭</h1><span id="count"></span></div>
+  <div class="tools">
+    <button class="ib" id="bZoom" aria-pressed="false" aria-label="拉近或拉遠" title="拉近或拉遠">
+      <svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.500 15.500L20 20M8 10.500h5M10.500 8v5"/></svg></button>
+    <button class="ib" id="bNight" aria-pressed="false" aria-label="切換日夜" title="切換日夜">
+      <svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.500 10.500z"/></svg></button>
+    <button class="ib" id="bSound" aria-pressed="true" aria-label="聲音開關" title="聲音開關">
+      <svg viewBox="0 0 24 24"><path d="M4 10v4h3l5 4V6L7 10H4z"/><path id="wav" d="M16 9a4 4 0 0 1 0 6M18.500 6.500a8 8 0 0 1 0 11"/></svg></button>
+    <button class="ib" id="bReset" aria-label="重新佈置" title="重新佈置">
+      <svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.600-5.900"/><path d="M4 4v5h5"/></svg></button>
+  </div>
+</div>
+
+<div class="tray"><div class="tray-in" id="tray"></div></div>
+<div id="ring"></div>
+<button id="fps" aria-label="幀率與畫質，點一下切換畫質"></button>
+<div id="toast" role="status"></div>
+<button id="remove">移除</button>
+
+<div id="dialog">
+  <div class="card">
+    <h2>重新佈置</h2>
+    <p>會清掉現在的庭園，換回一開始的樣子。</p>
+    <div class="row"><button id="dNo">保留</button><button class="go" id="dYes">重新佈置</button></div>
+  </div>
+</div>
+
