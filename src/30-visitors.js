@@ -99,7 +99,7 @@ const VIS=[
   {id:'egret',name:'白鷺',g:'鳥',se:[1],t:'d',mode:'shore',max:1,p:.05,hint:'夏天，大池塘，有蘆葦和鱂魚',cond:e=>e.size>=2&&e.reed>=1&&e.medaka>=3,gift:['tre','wfeather']},
   {id:'mandarin',name:'鴛鴦',g:'鳥',se:[2,3],mode:'swim',max:2,p:.05,hint:'秋冬，大池塘，有三株蘆葦',cond:e=>e.size>=2&&e.reed>=3,gift:['tre','cfeather']},
   {id:'owl',name:'貓頭鷹',g:'鳥',se:[2,3],t:'n',mode:'tree',at:'pine',max:1,p:.05,hint:'秋冬的夜晚，有長大的松',cond:e=>e.tree.pine>=1||e.oldTree,gift:['tre','nfeather']},
-  {id:'crane',name:'丹頂鶴',g:'鳥',se:[3],t:'d',mode:'shore',max:1,p:.03,hint:'冬天，庭園十級，有第二座池塘',cond:e=>e.lvl>=10&&e.pond2},
+  {id:'crane',name:'丹頂鶴',g:'鳥',se:[3],t:'d',mode:'shore',max:1,p:.03,hint:'冬天，庭園十級，水質清澈',cond:e=>e.lvl>=10&&e.wq>=70},
   {id:'cat',name:'貓',g:'獸',t:'d',mode:'stepL',max:1,p:.07,hint:'白天，岸上有飛石可以打盹',cond:e=>e.stepL>=1||e.bench,gift:['tre','acorn',.25]},
   {id:'squirrel',name:'松鼠',g:'獸',se:[2],t:'d',mode:'tree',max:1,p:.08,hint:'秋天，有長大的松或銀杏',cond:e=>e.tree.pine||e.tree.ginkgo,gift:['herb','nandina']},
   {id:'tanuki',name:'狸',g:'獸',se:[2],t:'n',mode:'land',max:1,p:.06,hint:'秋夜，有石燈籠和會落葉的樹',cond:e=>e.lantern>=1&&(e.tree.maple||e.tree.ginkgo),gift:['wood',2]},
@@ -133,7 +133,9 @@ function visAnchor(V){
 const GIFT_DAY=6;
 function giftText(V){const g=V.gift;if(!g)return'';
   if(g[2]&&Math.random()>g[2])return'';
-  const day=Math.floor((Date.now()-G.t0)/864e5);if(G.gd!==day){G.gd=day;G.gn=0;}if(G.gn>=GIFT_DAY)return'';G.gn++;
+  const day=Math.floor((Date.now()-G.t0)/864e5);if(G.gd!==day){G.gd=day;G.gn=0;}
+  const fresh=g[0]==='herb'&&!G.dh[HID[g[1]]]&&G.hs[HID[g[1]]]<1; // 第一次送的種子不受每日上限限制
+  if(G.gn>=GIFT_DAY&&!fresh)return'';G.gn++;
   if(g[0]==='pet'){G.petals+=g[1];return'花瓣 '+g[1]+' 片';}
   if(g[0]==='stone'){G.mat.stone+=g[1];return'石材';}
   if(g[0]==='wood'){G.mat.wood+=g[1];return'竹木';}
@@ -148,7 +150,7 @@ function visStep(sec,quiet){
   for(let it=0;it<n;it++){
     if(it%20===0)e=env();
     for(let i=G.vis.length-1;i>=0;i--){const v=G.vis[i],V=VIS[v.i];v.left-=45;
-      if(v.left<=0||!visOK(V,e)){G.vis.splice(i,1);dirty=true;const g=v.left<=0?giftText(V):'';
+      if(v.left<=0||!visOK(V,e)){G.vis.splice(i,1);dirty=true;const gf=V.gift,g=(v.left<=0||(gf&&gf[0]==='herb'&&!G.dh[HID[gf[1]]]&&G.hs[HID[gf[1]]]<1))?giftText(V):'';
         if(g){if(quiet){if(G.note.length<6)G.note.push(V.name+'留下了'+g);}else toast(V.name+'離開了，留下'+g,3000);}}}
     if(G.vis.length>=10)continue;
     for(const V of VIS){if(Math.random()>=V.p||!visOK(V,e))continue;let c=0;for(const v of G.vis)if(v.i===V.i)c++;if(c>=V.max)continue;
@@ -191,7 +193,7 @@ function visTap(x,y){
   return false;
 }
 function awayMsg(away){
-  const n=G.note.splice(0);
+  const n=[...new Set(G.note.splice(0))];
   if(n.length)return'你不在的時候：'+n.slice(0,4).join('、');
   return away>45?'你不在的時候，水又流動了 '+Math.max(1,Math.round(away/60))+' 分鐘':'點水面，水就會活起來；水活著，花才會長';
 }

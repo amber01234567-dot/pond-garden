@@ -21,7 +21,7 @@ const SIZES=[.74,.87,1],SIZEN=['小','中','大'];
 let pond={shape:0,size:1},B=SHAPES[0].b,HB=SHAPES[0].h;const Bf=new Float32Array(SHAPES[0].b);
 function blobOf(S,a){const b=S.b,h=S.h;return 1+b[0]*Math.sin(h[0]*a+b[1])+b[2]*Math.sin(h[1]*a+b[3])+b[4]*Math.sin(h[2]*a+b[5]);}
 function blob(a){return 1+B[0]*Math.sin(HB[0]*a+B[1])+B[2]*Math.sin(HB[1]*a+B[3])+B[4]*Math.sin(HB[2]*a+B[5]);}
-function layoutPond(){const S=SHAPES[pond.shape],z=SIZES[pond.size];let rx=Math.min(W*.43,900),ry=Math.min(H*.3,560);if(S.round)rx=ry=Math.min(rx,ry);
+function layoutPond(){const S=SHAPES[pond.shape],z=SIZES[pond.size];let rx=Math.min(W*.43/GS,900),ry=Math.min(H*.3/GS,560);if(S.round)rx=ry=Math.min(rx,ry);
   P.cx=W/2;P.cy=H*.46;P.rx=rx*z*(S.kx||1);P.ry=ry*z*(S.ky||1);}
 function depth(x,y){const dx=(x-P.cx)/P.rx,dy=(y-P.cy)/P.ry;const d=Math.hypot(dx,dy);return 1-d/blob(Math.atan2(dy,dx));}
 function pondPath(c,k){c.beginPath();for(let i=0;i<=96;i++){const a=i/96*TAU,r=blob(a)*k;const x=P.cx+Math.cos(a)*P.rx*r,y=P.cy+Math.sin(a)*P.ry*r;i?c.lineTo(x,y):c.moveTo(x,y);}c.closePath();}
@@ -64,7 +64,7 @@ const LOTUS=[
   {id:'violet',name:'紫睡蓮',src:'grow',hint:'收成金蓮時偶爾會得到',line:'rgba(70,40,140,.25)',pal:[['#7f5ad0','#cdb8f5'],['#9471dc','#dccdf9'],['#b294ea','#ece2fd'],['#cfbaf4','#f8f3ff']]}];
 const KHINT={kohaku:'池裡有長大的荷葉就會游來',showa:'收成過兩次蓮花之後',ogon:'池裡有六片長大的荷葉',platina:'八片荷葉，其中兩朵正在開花'};
 const STAGE=['芽','嫩葉','荷葉','花苞','開花'],DUR=[30,60,120,150];
-const DECOR=['rock','step','moss','lantern'],COST={rock:2,step:2,moss:4,flower:4,lantern:8,maple:12};
+const DECOR=['rock','step','moss','lantern'],COST={rock:3,step:3,moss:10,flower:4,lantern:80,maple:12};
 // 岸邊草花：se 是開花的季節（0 春 1 夏 2 秋 3 冬），leaf 是葉叢樣式
 const SEAS=['春','夏','秋','冬'];
 const HERBS=[
@@ -72,7 +72,7 @@ const HERBS=[
   {id:'hydrangea',name:'繡球',se:1,leaf:1,src:'grow'},{id:'bellflower',name:'桔梗',se:1,leaf:0,src:'grow'},
   {id:'lycoris',name:'彼岸花',se:2,leaf:0,src:'grow'},{id:'mum',name:'菊',se:2,leaf:1,src:'grow'},
   {id:'narcissus',name:'水仙',se:3,leaf:0,src:'grow'},{id:'camellia',name:'山茶',se:3,leaf:1,src:'grow'}];
-const HSTAGE=['芽','幼苗','成葉','花苞','開花'],HDUR=[20,40,80,100],HPRICE=3;
+const HSTAGE=['芽','幼苗','成葉','花苞','開花'],HDUR=[20,40,80,100],HPRICE=5;
 // 樹：can 是四季用哪一張樹冠（-1 是落葉後的枯枝）
 const CANP=[
   [['#5e1414','#761a17','#8a1f1a'],['#a52620','#be3220','#cf4024'],['#dd5529','#ea6f2f','#f28e3c','#f6a94e']],
@@ -81,7 +81,7 @@ const CANP=[
   [['#b06a86','#c07a96','#cc88a2'],['#e3a0b8','#eeb2c6','#f4bfd0'],['#f9cedb','#fcdbe5','#fee8ee','#fff4f6']],
   [['#7a4a18','#8f5a1c','#a36a20'],['#c08428','#d0962e','#dca638'],['#e8b848','#f0c85c','#f6d674','#fae38e']]];
 const TREES=[{id:'maple',name:'楓',can:[2,1,0,-1],icon:0,hint:'秋天轉紅、落葉',src:'grow'},{id:'sakura',name:'櫻',can:[3,1,4,-1],icon:3,hint:'春天滿開、花瓣飄落',src:'grow'}];
-const TSTAGE=['樹苗','幼木','成木'],TDUR=[86400,172800],TPRICE=10,WATER=8*3600e3;
+const TSTAGE=['樹苗','幼木','成木'],TDUR=[86400,172800],TPRICE=200,WATER=8*3600e3;
 const STINT=[[1.03,1.04,.98,0],[.93,1,.92,0],[1.12,.98,.74,.1],[1.06,1.09,1.13,.5]];
 function newG(){return{seeds:[3,0,0,0],hs:[0,0,0,0,0,0,0,0],ts:[0,0],petals:0,bank:30,harv:0,hv:[0,0,0,0],dl:[1,0,0,0],dh:[0,0,0,0,0,0,0,0],dt:[0,0],dk:{},dd:{},own:{},theme:'pond',koiT:0,t:Date.now(),t0:Date.now(),so:0,dn:0};}
 let G=newG(),SE=0,nowMs=Date.now();
@@ -93,15 +93,16 @@ const treeK=o=>o.st===0?lerp(.3,.6,o.g):o.st===1?lerp(.6,1,o.g):1;
 const nameOf=o=>o.k==='lotus'?LOTUS[o.va].name:o.k==='herb'?HERBS[o.va].name:o.k==='tree'?TREES[o.va].name:ITEMS[o.k].name;
 const bankCap=()=>300+60*fish.length;
 function padK(o){return o.k!=='lotus'?1:o.st===0?0:o.st===1?lerp(.38,1,o.g*(2-o.g)):1;}
+const GS=1.7,ZMAX=2.8*GS,MATP=40;let simOn=false;
 const cam={x:0,y:0,z:1};
-function clampCam(){cam.z=clamp(cam.z,1,2.8);cam.x=clamp(cam.x,0,W-W/cam.z);cam.y=clamp(cam.y,0,H-H/cam.z);}
-function zoomAt(px,py,z){const wx=cam.x+px/(sc*cam.z),wy=cam.y+py/(sc*cam.z);cam.z=clamp(z,1,2.8);cam.x=wx-px/(sc*cam.z);cam.y=wy-py/(sc*cam.z);clampCam();syncUI();}
+function clampCam(){cam.z=clamp(cam.z,1,ZMAX);cam.x=clamp(cam.x,0,W-W/cam.z);cam.y=clamp(cam.y,0,H-H/cam.z);}
+function zoomAt(px,py,z){const wx=cam.x+px/(sc*cam.z),wy=cam.y+py/(sc*cam.z);cam.z=clamp(z,1,ZMAX);cam.x=wx-px/(sc*cam.z);cam.y=wy-py/(sc*cam.z);clampCam();syncUI();}
 
 /* ---------- 存檔 ---------- */
 const KEY='pondgarden.v2';
-function save(){G.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify({v:2,pond,
+function save(){if(simOn)return;G.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify({v:2,pond,
   items:items.map(o=>{const r={k:o.k,u:+o.u.toFixed(4),v:+o.v.toFixed(4),s:o.s,sz:o.sz};if(o.k==='lotus'||o.k==='herb'||o.k==='tree'){r.va=o.va;r.st=o.st;r.g=+o.g.toFixed(4);}if(o.k==='tree'){r.w=o.w;r.lt=o.lt;}return r;}),
-  fish:fish.map(f=>({k:f.k,s:f.s})),muted,G}));}catch(e){}}
+  fish:fish.map(f=>({k:f.k,s:f.s,gr:+(f.gr==null?1:f.gr).toFixed(3)})),muted,G,paths:pathSave()}));}catch(e){}}
 function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.v===2&&Array.isArray(d.items)&&Array.isArray(d.fish)&&d.G)return d;}catch(e){}return null;}
 function starter(){murk=0;return{pond:{shape:pond.shape,size:pond.size},items:[],fish:[],muted:false,G:newG()};}
 function apply(d){
@@ -118,13 +119,13 @@ function apply(d){
     else if(k==='flower'){k='herb';va=Math.abs(o.s|0)%8;st=2;g=0;} // 舊版的花叢：變成一株草花
     const max=k==='lotus'?LOTUS.length:k==='herb'?HERBS.length:k==='tree'?TREES.length:1;
     return{k,u:+o.u||0,v:+o.v||0,s:o.s||1,sz:+o.sz||1,va:clamp(va,0,max-1),st:clamp(st,0,k==='tree'?2:4),g:clamp(g,0,1),w:+o.w||0,lt:+o.lt||now,b0:-99,grow:1};});
-  fish=[];d.fish.slice(0,24).forEach(f=>{if(KOI[f.k])addFish(f.k,f.s,null);});
+  fish=[];d.fish.slice(0,24).forEach(f=>{if(KOI[f.k]){addFish(f.k,f.s,null);const q=fish[fish.length-1];q.gr=f.gr==null?1:+f.gr||0;fishSize(q);}});pathLoad(d.paths);
   SE=season();nightOn=calcNight();night=nightOn?1:0;muted=!!d.muted;sel=null;tool='hand';sDirty=true;sparks.length=0;treeTick();buildTray();syncUI();
 }
 // 換池塘形狀或大小：池裡和岸上的東西照「離岸邊多遠」搬到新位置
 function setPond(shape,size){
   const So=SHAPES[pond.shape],Sn=SHAPES[shape];
-  for(const o of items.concat(fish)){const a=Math.atan2(o.v,o.u),k=blobOf(Sn,a)/blobOf(So,a);o.u*=k;o.v*=k;}
+  for(const o of items.concat(fish,pathNodes())){const a=Math.atan2(o.v,o.u),k=blobOf(Sn,a)/blobOf(So,a);o.u*=k;o.v*=k;}pathsDirty=true;
   pond.shape=shape;pond.size=size;B=Sn.b;HB=Sn.h;Bf.set(Sn.b);resize();
   for(const o of items){const x=clamp(P.cx+o.u*P.rx,30,W-30),y=clamp(P.cy+o.v*P.ry,30,H-30);o.u=(x-P.cx)/P.rx;o.v=(y-P.cy)/P.ry;}
   sel=null;sDirty=true;save();
@@ -136,8 +137,8 @@ function growAll(sec,quiet){
   const sp=1+Math.min(.5,fish.length*.05);
   for(const o of items){
     const lot=o.k==='lotus';if((!lot&&o.k!=='herb')||o.st>=4)continue;
-    const dur=lot?DUR:HDUR;let t=sec*sp*(lot&&SE===1?1.5:1),st0=o.st;
-    // 荷葉在冬天休眠；草花只在自己的季節結花苞
+    const dur=lot?DUR:HDUR;let t=sec*sp*(lot?(SE===1?1.5:SE===3?.35:1):1),st0=o.st;
+    // 蓮花在冬天長得很慢；草花只在自己的季節結花苞
     while(t>0&&o.st<4){if(o.st===2&&!canBud(o))break;
       const need=(1-o.g)*dur[o.st];if(t>=need){t-=need;o.st++;o.g=0;}else{o.g+=t/dur[o.st];t=0;}}
     if(o.st!==st0){if(o.st===4){o.b0=quiet?-99:T;if(!lot)G.dh[o.va]=1;}
@@ -154,24 +155,13 @@ function treeTick(){
 function waterTree(o){
   const x=P.cx+o.u*P.rx,y=P.cy+o.v*P.ry;treeTick();o.w=Date.now()+WATER;o.lt=Date.now();
   for(let i=0;i<8;i++){const a=Math.random()*TAU,v=30+Math.random()*50;sparks.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:T,life:.5+Math.random()*.5});}
-  plop();tone(SCALE[3],.07,1.6);toast('澆水了。接下來 8 小時，'+TREES[o.va].name+'會慢慢長',2600);save();
-}
-function koiTry(quiet){
-  let mature=0,bloom=0;for(const o of items)if(o.k==='lotus'){if(o.st>=2)mature++;if(o.st===4)bloom++;}
-  if(fish.length>=Math.min(24,mature))return;
-  const el=['kohaku'];if(G.harv>=2)el.push('showa');if(mature>=6)el.push('ogon');if(mature>=8&&bloom>=2)el.push('platina');
-  let k=el.find(e=>!G.dk[e]);
-  if(!k){const w={kohaku:50,showa:30,ogon:12,platina:8};let t=0;for(const e of el)t+=w[e];let r=Math.random()*t;for(const e of el){if((r-=w[e])<0){k=e;break;}}k=k||'kohaku';}
-  const a=Math.random()*TAU,rr=.68*blob(a),x=P.cx+Math.cos(a)*P.rx*rr,y=P.cy+Math.sin(a)*P.ry*rr;
-  addFish(k,Math.random()*1e9|0,quiet?null:[x,y]);
-  const first=!G.dk[k];G.dk[k]=1;
-  if(!quiet){fish[fish.length-1].a=a+Math.PI;ripple(x,y,1.2);tone(SCALE[2],.07,1.8);toast((first?'新朋友：':'')+'一尾'+KOI[k].name+'游進了池塘',2800);save();syncUI();}
+  G.wt=(G.wt|0)+1;plop();tone(SCALE[3],.07,1.6);toast('澆水了。接下來 8 小時，'+TREES[o.va].name+'會慢慢長',2600);save();
 }
 function offline(sec){return elapse(sec,true);}
 function harvest(o){
   const va=o.va,x=P.cx+o.u*P.rx,y=P.cy+o.v*P.ry;o.st=2;o.g=0;G.harv++;let msg;
-  if(o.k==='herb'){G.hs[va]++;G.petals+=2;msg='收成'+HERBS[va].name+'：種子 +1、花瓣 +2';if(Math.random()<(pollin()?.7:.3)){G.hs[va]++;msg='收成'+HERBS[va].name+'：種子 +2、花瓣 +2';}}
-  else{G.seeds[va]+=2;G.petals+=3;G.hv[va]++;msg='收成'+LOTUS[va].name+'：蓮子 +2、花瓣 +3';const nx=LOTUS[va+1];
+  if(o.k==='herb'){G.hs[va]++;G.petals+=1;msg='收成'+HERBS[va].name+'：種子 +1、花瓣 +1';if(Math.random()<(pollin()?.7:.3)){G.hs[va]++;msg='收成'+HERBS[va].name+'：種子 +2、花瓣 +1';}}
+  else{G.seeds[va]+=2;G.petals+=2;G.hv[va]++;msg='收成'+LOTUS[va].name+'：蓮子 +2、花瓣 +2';const nx=LOTUS[va+1];
     if(nx&&nx.src==='grow'){const first=!G.dl[va+1];
       if(first?(G.hv[va]>=3||Math.random()<.3):Math.random()<.12){G.seeds[va+1]++;
         if(first){G.dl[va+1]=1;msg='得到新品種的蓮子：'+nx.name;}else msg+='，還多了一顆'+nx.name+'蓮子';}}
@@ -188,9 +178,9 @@ function addFish(k,seed,at){
   const [u,v]=toUV(x,y);
   const spots=[];const ns=KOI[k].spots.length?3+(r()*3|0):0;
   for(let i=0;i<ns;i++)spots.push({t:.04+r()*.8,o:(r()-.5)*1.3,r:.8+r()*1.0,c:r()*KOI[k].spots.length|0,a:r()*3,e:.5+r()*.7});
-  if(k==='showa')spots.push({t:.02,o:.5,r:.7,c:1,a:1,e:.8});
+  if(k==='showa')spots.push({t:.02,o:.5,r:.7,c:1,a:1,e:.8});if(KOI[k].fix)KOI[k].fix(spots,r);
   const f={k,s:seed,u,v,a:r()*TAU,sp:28+r()*18,len:150+r()*60,ph:r()*9,wn:r()*100,spots,born:at?T:-9,boost:0,tr:0,v_:30,slot:-1};
-  fish.push(f);bakeFish(f);
+  f.gr=1;f.L0=f.len;fish.push(f);bakeFish(f);
 }
 function stepFish(f,dt){
   const x0=P.cx+f.u*P.rx,y0=P.cy+f.v*P.ry;let x=x0,y=y0;
@@ -473,8 +463,9 @@ function buildAtlas(){
   J('fly',-22,-22,22,22,c=>{const fg=c.createRadialGradient(0,0,0,0,0,22);fg.addColorStop(0,'rgba(232,255,160,1)');fg.addColorStop(.3,'rgba(190,255,110,.35)');fg.addColorStop(1,'rgba(190,255,110,0)');c.fillStyle=fg;c.beginPath();c.arc(0,0,22,0,TAU);c.fill();},2);
   atlasExtra(J);
   for(const j of jobs)j.k0=j.k;
-  let x,y,rowH;
-  for(let m=1;m>.5;m*=.95){
+  let x,y,rowH;const wide=!lite&&(!gl||gl.getParameter(gl.MAX_TEXTURE_SIZE)>=4096);
+  const tries=wide?[[2048,1],[4096,1]]:[[2048,1]];for(let m=.95;m>.5;m*=.95)tries.push([wide?4096:2048,m]);
+  for(const[aw,m]of tries){AW=aw;
     for(const j of jobs){j.k=j.k0*m;j.w=Math.ceil((j.x1-j.x0)*j.k);j.h=Math.ceil((j.y1-j.y0)*j.k);}
     jobs.sort((a,b)=>b.h-a.h);x=4;y=4;rowH=0;
     for(const j of jobs){if(x+j.w+4>AW){x=4;y+=rowH+8;rowH=0;}j.px=x;j.py=y;x+=j.w+8;rowH=Math.max(rowH,j.h);}
@@ -497,7 +488,7 @@ function buildGround(){
   for(let i=0;i<W*H/9000;i++){const x=r()*W,y=r()*H,R=60+r()*150,lt=r()<.5;const gr=c.createRadialGradient(x,y,0,x,y,R);
     gr.addColorStop(0,lt?'rgba(140,190,84,.22)':'rgba(22,62,36,.24)');gr.addColorStop(1,lt?'rgba(140,190,84,0)':'rgba(22,62,36,0)');c.fillStyle=gr;c.beginPath();c.arc(x,y,R,0,TAU);c.fill();}
   const gc=['#2c5a31','#3a6c35','#4d833c','#5f9642','#76aa4d','#93c160'];
-  const nd=Math.min(lite?18000:mobile?36000:52000,W*H/42|0);
+  const nd=Math.min(lite?30000:mobile?80000:120000,W*H/42|0);
   for(let i=0;i<nd;i++){const x=r()*W,y=r()*H,q=r(),rr=1.2+r()*2.6;c.globalAlpha=.3+r()*.4;
     c.fillStyle=gc[Math.min(5,q*q*6|0)];c.beginPath();c.arc(x+1,y+1.3,rr,0,TAU);c.fill();
     if(q>.55){c.fillStyle=gc[Math.min(5,(q*q*6|0)+2)];c.beginPath();c.arc(x,y,rr*.6,0,TAU);c.fill();}}
@@ -541,11 +532,11 @@ function saveQ(){try{localStorage.setItem('pondgarden.q',JSON.stringify({m:qMode
 function resize(){
   vw=innerWidth;vh=innerHeight;const q=TIERS[tier];dpr=Math.min(q.dpr,devicePixelRatio||1);
   cv.width=Math.round(vw*dpr);cv.height=Math.round(vh*dpr);
-  sc=Math.min(vw/1000,vh/1500);W=vw/sc;H=vh/sc;
+  sc=Math.min(vw/1000,vh/1500)/GS;W=vw/sc;H=vh/sc;
   layoutPond();clampCam();
   const key=vw+'x'+vh+':'+pond.shape+':'+pond.size;
   if(key!==gKey){gKey=key;const dd=Math.min(2,devicePixelRatio||1);
-    gdpr=lite?Math.min(dd,1.5):Math.min(dd*(mobile?1.25:1.7),4096/Math.max(vw,vh),Math.sqrt((mobile?2.4e6:6.5e6)/(vw*vh)));
+    gdpr=lite?Math.min(dd,1.5):Math.min(dd*(mobile?1.6:2),4096/Math.max(vw,vh),Math.sqrt((mobile?3.4e6:7e6)/(vw*vh)));
     buildGround();
     if(gl){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texG);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,0);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,ground);ground.width=ground.height=0;ground=null;}}
   if(gl){uW_=Math.max(2,Math.round(vw*q.fres));uH_=Math.max(2,Math.round(vh*q.fres));sW_=Math.ceil(uW_/5);sH_=Math.ceil(uH_/5);
@@ -719,14 +710,14 @@ function drawItems(list){
         else if(o.st===4)spr('hb'+o.va,x,y,ls*lerp(.62,1,clamp((T-o.b0)/4,0,1)),rot,a,1);}}
     else if(o.k==='tree'){const ts=s*treeK(o),cn=TREES[o.va].can[SE],rot=(v-1.5)*.3;spr('mapleb0',x,y,ts,0,a,1);
       if(cn>=0){const sw=reduce?0:Math.sin(T*.6+o.s)*3;spr('cn'+cn,x+sw*ts,y+sw*.5*ts,ts,rot,a,1);}}
-    else spr(o.k+v,x,y,s,0,a,1);}
+    else if(DEC[o.k]&&DEC[o.k].rot)spr(o.k+'0',x,y,s,v*.7854,a,1);else spr(o.k+v,x,y,s,0,a,1);}
 }
 function drawOverlays(){
   for(let i=0;i<items.length;i++){const o=items[i];if(o.k==='tree'&&o.st<2&&nowMs>o.w)spr('drop',P.cx+o.u*P.rx,P.cy+o.v*P.ry-70*treeK(o)*o.sz-12+Math.sin(T*3+o.s)*4,1.5,0,1,0);}
   for(let i=0;i<sparks.length;i++){const p=sparks[i],q=1-(T-p.t)/p.life;if(q>0)spr('spark',p.x,p.y,.6+q*.8,0,q,0);}
   for(let i=0;i<leaves.length;i++){const l=leaves[i],age=T-l.t,al=Math.min(1,age*2,(l.life-age));if(al>0)spr('leaf'+l.c,l.x,l.y,1,l.r,al,1);}
   if(night>.01){
-    for(let i=0;i<items.length;i++){const o=items[i];if(o.k!=='lantern')continue;spr('glow',P.cx+o.u*P.rx,P.cy+o.v*P.ry,1+Math.sin(T*7+o.s)*.04+Math.sin(T*13+o.s)*.03,0,night,0);}
+    for(let i=0;i<items.length;i++){const o=items[i];const gw=GLOW[o.k];if(!gw)continue;spr('glow',P.cx+o.u*P.rx,P.cy+o.v*P.ry,(1+Math.sin(T*7+o.s)*.04+Math.sin(T*13+o.s)*.03)*gw,0,night,0);}
     for(let i=0;i<flies.length;i++){const f=flies[i];spr('fly',f.x,f.y,1,0,(.5+.5*Math.sin(T*2.2+f.p))*night,0);}
   }
 }
@@ -764,7 +755,7 @@ function drawGL(list){
   gl.bindBuffer(gl.ARRAY_BUFFER,bBuf);gl.enableVertexAttribArray(1);gl.enableVertexAttribArray(2);
   gl.vertexAttribPointer(0,2,gl.FLOAT,false,32,0);gl.vertexAttribPointer(1,2,gl.FLOAT,false,32,8);gl.vertexAttribPointer(2,4,gl.FLOAT,false,32,16);
   gl.useProgram(PS);gl.enable(gl.BLEND);setS(night,0,.34);gl.uniform2f(PS.U.uRes,cv.width,cv.height);gl.uniform2f(PS.U.uVg,r0,r1);
-  useTex(texA);drawItems(list);visDraw();drawOverlays();flush();
+  useTex(texA);drawPaths();drawItems(list);visDraw();drawOverlays();wxDraw();flush();
 }
 // 備援：沒有 WebGL 時用 2D 貼圖，沒有水波效果
 function draw2D(list){
@@ -776,9 +767,9 @@ function draw2D(list){
   for(const r of ripples){const age=T-r.t;for(let i=0;i<3;i++){const a=age-i*.28;if(a<=0)continue;const rad=a*95*r.big+6,al=Math.max(0,1-a/(2.6*r.big))*.5;if(al<=0)continue;
     g2.lineWidth=3-i*.6;g2.strokeStyle='rgba(255,255,255,'+al+')';g2.beginPath();g2.arc(r.x,r.y,rad,0,TAU);g2.stroke();}}
   g2.restore();
-  drawItems(list);visDraw();
+  drawPaths();drawItems(list);visDraw();
   if(night>.01){g2.fillStyle='rgba(8,19,51,'+(.68*night)+')';g2.fillRect(cam.x,cam.y,W/cam.z,H/cam.z);}
-  drawOverlays();
+  drawOverlays();wxDraw();
 }
 
 /* ---------- 聲音 ---------- */
@@ -797,14 +788,14 @@ function audio(){
   lfo.connect(lg);lg.connect(ng.gain);src.connect(bp);bp.connect(ng);ng.connect(master);src.start();lfo.start();
   return ac;
 }
-function tone(freq,vol,dur,type){
+function tone(freq,vol,dur,type){if(simOn)return;
   if(!audio())return;if(ac.state==='suspended')ac.resume().catch(()=>{});
   const t=ac.currentTime,o=ac.createOscillator(),o2=ac.createOscillator(),gn=ac.createGain(),g2=ac.createGain();
   o.type=type||'sine';o.frequency.value=freq;o2.type='sine';o2.frequency.value=freq*2.01;g2.gain.value=.22;
   gn.gain.setValueAtTime(0,t);gn.gain.linearRampToValueAtTime(vol,t+.008);gn.gain.exponentialRampToValueAtTime(.0005,t+dur);
   o.connect(gn);o2.connect(g2);g2.connect(gn);gn.connect(master);gn.connect(wet);o.start(t);o2.start(t);o.stop(t+dur+.05);o2.stop(t+dur+.05);
 }
-function plop(){
+function plop(){if(simOn)return;
   if(!audio())return;const t=ac.currentTime,o=ac.createOscillator(),gn=ac.createGain();
   o.frequency.setValueAtTime(820,t);o.frequency.exponentialRampToValueAtTime(260,t+.09);
   gn.gain.setValueAtTime(.09,t);gn.gain.exponentialRampToValueAtTime(.0005,t+.14);o.connect(gn);gn.connect(master);o.start(t);o.stop(t+.16);
@@ -818,9 +809,9 @@ function cricket(){
 
 
 /* ---------- 互動 ---------- */
-function ripple(x,y,big,lure){ripples.push({x,y,t:T,big:big||1,lure:!!lure});if(ripples.length>40)ripples.shift();}
+function ripple(x,y,big,lure){if(simOn)return;ripples.push({x,y,t:T,big:big||1,lure:!!lure});if(ripples.length>40)ripples.shift();}
 let toastTimer=0;
-function toast(msg,ms){const el=$('toast');el.textContent=msg;el.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('on'),ms||2200);}
+function toast(msg,ms){if(simOn)return;const el=$('toast');el.textContent=msg;el.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('on'),ms||2200);}
 function zoneOK(k,x,y,o){if(k==='herb'&&o)return !herbZone(o.va,x,y);const z=ITEMS[k].zone,d=depth(x,y);if(z==='water')return d>.09;if(z==='land')return d<-.05;return true;}
 function hitItem(x,y){
   const list=sorted();
@@ -829,25 +820,29 @@ function hitItem(x,y){
 }
 function hitFish(x,y){for(const f of fish){const[fx,fy]=toW(f.u,f.v);if(Math.hypot(x-fx,y-fy)<f.len*.36)return f;}return null;}
 function place(k,x,y){
+  if(pathTap(k,x,y))return;
   if(items.length>=160){toast('庭園已經擺滿了，先收回一些吧');return;}
   const[u,v]=toUV(x,y),pre=k.slice(0,4),va=+k.slice(4),base=()=>({u,v,s:Math.random()*1e6|0,sz:1,va,st:0,g:0,w:0,lt:Date.now(),b0:-99,grow:0});
   if(pre==='seed'){
     if(G.seeds[va]<1){toast('這種蓮子用完了，等花開收成就有');tool='hand';syncUI();return;}
     if(depth(x,y)<=.09){toast('蓮子要種在水裡');return;}
+    if(cntItems('lotus')>=lotusCap()){toast('現在的池塘最多養 '+lotusCap()+' 株蓮花。庭園升級後可以養更多');tool='hand';syncUI();return;}
     for(const o of items)if(o.k==='lotus'){const[ox,oy]=toW(o.u,o.v);if(Math.hypot(ox-x,oy-y)<70){toast('這裡太擠了，換個位置');return;}}
-    G.seeds[va]--;items.push(Object.assign(base(),{k:'lotus'}));
+    G.seeds[va]--;G.pl=(G.pl|0)+1;items.push(Object.assign(base(),{k:'lotus'}));
     ripple(x,y,1);plop();if(G.seeds[va]<1)tool='hand';save();syncUI();return;}
   if(pre==='herb'||pre==='tree'){const inv=pre==='herb'?G.hs:G.ts,nm=(pre==='herb'?HERBS:TREES)[va].name;
     if(inv[va]<1){toast(nm+'用完了，種子店可以用花瓣換');tool='hand';syncUI();return;}
     {const zm=pre==='herb'?herbZone(va,x,y):(depth(x,y)>=-.05?'要種在岸上':'');if(zm){toast(nm+zm);return;}}
+    if(pre==='herb'&&cntItems('herb')>=herbCap()){toast('現在的庭園最多種 '+herbCap()+' 株草花。庭園升級後可以種更多');tool='hand';syncUI();return;}
     for(const o of items)if(o.k===pre){const[ox,oy]=toW(o.u,o.v);if(Math.hypot(ox-x,oy-y)<(pre==='herb'?55:120)){toast('這裡太擠了，換個位置');return;}}
-    inv[va]--;items.push(Object.assign(base(),{k:pre}));tok();
-    if(pre==='tree'){G.dt[va]=1;toast('種下'+nm+'苗了。點它澆水，樹才會長',3000);}
+    inv[va]--;G.pl=(G.pl|0)+1;items.push(Object.assign(base(),{k:pre}));tok();
+    if(pre==='tree'){toast('種下'+nm+'苗了。點它澆水，樹才會長',3000);}
     else if(HERBS[va].se>=0&&HERBS[va].se!==SE)toast(nm+'會先長葉子，等到'+SEAS[HERBS[va].se]+'天才開花',3000);
     if(inv[va]<1)tool='hand';save();syncUI();return;}
   if(!zoneOK(k,x,y)){toast(ITEMS[k].name+(ITEMS[k].zone==='water'?'要放在水面上':'要放在岸上'));return;}
+  if(!payOK(k))return;
   if(G.petals<COST[k]){toast(ITEMS[k].name+'要 '+COST[k]+' 片花瓣，收成就有');return;}
-  G.petals-=COST[k];G.dd[k]=1;items.push(Object.assign(base(),{k,b0:T}));
+  G.petals-=COST[k];payMat(k,-1);G.dd[k]=1;items.push(Object.assign(base(),{k,b0:T}));
   if(depth(x,y)>0){ripple(x,y,1);plop();}else tok();
   if(G.petals<COST[k])tool='hand';save();syncUI();
 }
@@ -856,7 +851,7 @@ function pos(e){const r=cv.getBoundingClientRect();return[cam.x+(e.clientX-r.lef
 function cancelPtr(){if(ptr&&ptr.obj&&ptr.moved){ptr.obj.u=ptr.ou;ptr.obj.v=ptr.ov;}ptr=null;}
 function bindInput(){
 cv.addEventListener('pointerdown',e=>{
-  audio();if(ac&&ac.state==='suspended')ac.resume().catch(()=>{});
+  audio();if(ac&&ac.state==='suspended')ac.resume().catch(()=>{});document.body.classList.remove('photo');
   pts.set(e.pointerId,[e.clientX,e.clientY]);try{cv.setPointerCapture(e.pointerId);}catch(_){}
   if(pts.size===2){cancelPtr();hold=true;const a=[...pts.values()];pinch={d:Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])||1,z:cam.z,mx:(a[0][0]+a[1][0])/2,my:(a[0][1]+a[1][1])/2,cx:cam.x,cy:cam.y};return;}
   if(pts.size>2||hold)return;
@@ -867,11 +862,12 @@ cv.addEventListener('pointermove',e=>{
   if(pts.has(e.pointerId))pts.set(e.pointerId,[e.clientX,e.clientY]);
   if(pinch&&pts.size>=2){const a=[...pts.values()],d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])||1,mx=(a[0][0]+a[1][0])/2,my=(a[0][1]+a[1][1])/2;
     const wx=pinch.cx+pinch.mx/(sc*pinch.z),wy=pinch.cy+pinch.my/(sc*pinch.z);
-    cam.z=clamp(pinch.z*d/pinch.d,1,2.8);cam.x=wx-mx/(sc*cam.z);cam.y=wy-my/(sc*cam.z);clampCam();syncUI();return;}
+    cam.z=clamp(pinch.z*d/pinch.d,1,ZMAX);cam.x=wx-mx/(sc*cam.z);cam.y=wy-my/(sc*cam.z);clampCam();syncUI();return;}
   if(!ptr||e.pointerId!==ptr.id)return;
-  if(!ptr.moved&&Math.hypot(e.clientX-ptr.sx,e.clientY-ptr.sy)>8){ptr.moved=true;if(ptr.obj)sel=null;ptr.pan=!ptr.obj&&cam.z>1.01;}
+  if(!ptr.moved&&Math.hypot(e.clientX-ptr.sx,e.clientY-ptr.sy)>8){ptr.moved=true;if(ptr.obj)sel=null;ptr.pan=!ptr.obj&&cam.z>1.01&&lnOf(tool)<0&&(tool!=='hand'||depth(ptr.x0,ptr.y0)<=.03);}
   if(ptr.pan){cam.x=ptr.cx-(e.clientX-ptr.sx)/(sc*cam.z);cam.y=ptr.cy-(e.clientY-ptr.sy)/(sc*cam.z);clampCam();return;}
   const[x,y]=pos(e);ptr.x=x;ptr.y=y;
+  if(ptr.moved&&lineMove(ptr,x,y))return;
   if(ptr.moved&&ptr.obj){[ptr.obj.u,ptr.obj.v]=toUV(x+ptr.dx,y+ptr.dy);}
   else if(ptr.moved&&tool==='hand'&&depth(x,y)>.03&&(!ptr.lastR||Math.hypot(x-ptr.lastR[0],y-ptr.lastR[1])>60)){ripple(x,y,.6);ptr.lastR=[x,y];}
 });
@@ -883,7 +879,7 @@ function up(e){
     if(!zoneOK(p.obj.k,ox,oy,p.obj)){const q=p.obj,m=q.k==='herb'?HERBS[q.va].name+herbZone(q.va,ox,oy):ITEMS[q.k].name+(ITEMS[q.k].zone==='water'?'要放在水面上':'要放在岸上');q.u=p.ou;q.v=p.ov;toast(m);}
     else{if(depth(ox,oy)>0){ripple(ox,oy,1);plop();}else tok();save();}
     return;}
-  if(p.moved)return;
+  if(p.moved){lineUp(p);return;}
   if(tool!=='hand'){place(tool,x,y);return;}
   if(p.obj){const o=p.obj;if((o.k==='lotus'||o.k==='herb')&&o.st===4){sel=null;harvest(o);return;}
     if(o.k==='tree'&&o.st<2&&Date.now()>o.w){sel=null;waterTree(o);return;}sel=sel===o?null:o;return;}
@@ -892,7 +888,7 @@ function up(e){
   if(f&&depth(x,y)>0){sel=sel===f?null:f;ripple(x,y,.7);return;}
   sel=null;
   if(depth(x,y)>.02){
-    ripple(x,y,1.5,true);plop();const[u,v]=toUV(x,y);G.bank=Math.min(bankCap(),G.bank+20);
+    ripple(x,y,1.5,true);plop();const[u,v]=toUV(x,y);G.bank=Math.min(bankCap(),G.bank+20);G.tp=(G.tp|0)+1;
     const idx=clamp(Math.round((u*.5+.5)*6+(.5-v*.5)*4),0,SCALE.length-1);tone(SCALE[idx],.13,2.6);
     for(const q of fish){const[fx,fy]=toW(q.u,q.v);if(Math.hypot(fx-x,fy-y)<80){q.boost=1;q.a=Math.atan2(fy-y,fx-x);}}
   }
@@ -901,14 +897,14 @@ cv.addEventListener('pointerup',up);
 cv.addEventListener('pointercancel',e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=null;if(pts.size===0)hold=false;cancelPtr();});
 cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.clientX,e.clientY,cam.z*Math.exp(-e.deltaY*.0016));},{passive:false});
 }
-$('bZoom').addEventListener('click',()=>{if(cam.z>1.05)zoomAt(vw/2,vh/2,1);else{cam.z=1.9;cam.x=P.cx-W/3.8;cam.y=P.cy-H/3.8;clampCam();syncUI();}});
+$('bZoom').addEventListener('click',()=>{if(cam.z>1.05){cam.z=1;clampCam();syncUI();toast('整座庭園。再點一次回到池塘',2200);}else{homeCam();syncUI();}});
 const SZ=[.8,1,1.25];
 $('aVar').addEventListener('click',()=>{if(!sel||sel.len)return;sel.s=(vi(sel)+1)%VAR[sel.k].length;save();});
 $('aSize').addEventListener('click',()=>{if(!sel||sel.len)return;sel.sz=SZ[(SZ.indexOf(sel.sz)+1)%3];save();});
 $('aDel').addEventListener('click',()=>{
   if(!sel)return;
   if(sel.len){freeSlot(sel);fish=fish.filter(f=>f!==sel);toast('放生了。池塘夠好，還會有魚游來');}
-  else{items=items.filter(o=>o!==sel);if(sel.k==='lotus'){G.seeds[sel.va]++;toast('收回一顆'+LOTUS[sel.va].name+'蓮子');}else if(sel.k==='herb'){G.hs[sel.va]++;toast('收回一顆'+HERBS[sel.va].name+'種子');}else if(sel.k==='tree'){G.ts[sel.va]++;toast('收回'+TREES[sel.va].name+'，會變回樹苗');}else{G.petals+=COST[sel.k];toast('收回'+ITEMS[sel.k].name+'，花瓣 +'+COST[sel.k]);}}
+  else{items=items.filter(o=>o!==sel);if(sel.k==='lotus'){G.seeds[sel.va]++;toast('收回一顆'+LOTUS[sel.va].name+'蓮子');}else if(sel.k==='herb'){G.hs[sel.va]++;toast('收回一顆'+HERBS[sel.va].name+'種子');}else if(sel.k==='tree'){G.ts[sel.va]++;toast('收回'+TREES[sel.va].name+'，會變回樹苗');}else{G.petals+=COST[sel.k];payMat(sel.k,1);toast('收回'+ITEMS[sel.k].name+'，花瓣 +'+COST[sel.k]);}}
   sel=null;save();syncUI();
 });
 
@@ -932,7 +928,7 @@ function trayDefs(){
   LOTUS.forEach((L,i)=>{if(L.src==='shop'?G.own[L.id]:G.dl[i])d.push(['seed'+i,L.name]);});
   HERBS.forEach((h,i)=>{if(G.hs[i]>0||tool==='herb'+i)d.push(['herb'+i,h.name]);});
   TREES.forEach((t,i)=>{if(G.ts[i]>0||tool==='tree'+i)d.push(['tree'+i,t.name+'苗']);});
-  d.push([null]);DECOR.forEach(k=>d.push([k,ITEMS[k].name]));return d;
+  d.push([null]);trayExtra(d);return d;
 }
 function buildTray(){
   const tray=$('tray'),defs=trayDefs();tray.textContent='';traySig=defs.map(d=>d[0]).join();
@@ -940,11 +936,11 @@ function buildTray(){
     if(!d[0]||i===2)tray.appendChild(mk('div','sep'));
     if(!d[0])return;
     const b=mk('button','chip');b.dataset.k=d[0];b.setAttribute('aria-pressed',d[0]===tool);
-    const sub=mk('span','sub',d[0]==='hand'||d[0]==='shop'?'\u00a0':'');sub.id='sub_'+d[0];b.append(thumb(d[0],true),mk('span',null,d[1]),sub);
+    const sub=mk('span','sub',d[0]==='hand'||d[0]==='shop'||d[0]==='deco'?'\u00a0':'');sub.id='sub_'+d[0];b.append(thumb(d[0],true),mk('span',null,d[1]),sub);
     b.addEventListener('click',()=>{audio();
-      if(d[0]==='shop'){shopSheet();return;}
+      if(d[0]==='shop'){shopSheet();return;}if(d[0]==='deco'){decoSheet();return;}
       tool=tool===d[0]?'hand':d[0];sel=null;syncUI();
-      if(tool==='hand')return;
+      if(tool==='hand'||toolHint(tool))return;
       if(COST[tool])toast(G.petals<COST[tool]?d[1]+'要 '+COST[tool]+' 片花瓣，收成就有':'點畫面擺放'+d[1]+'，再點一次圖示回到觸碰',2200);
       else toast(tool.slice(0,4)==='seed'?'點水面種下'+d[1]:'點岸上種下'+d[1],2200);});
     tray.appendChild(b);
@@ -954,12 +950,12 @@ function trayLabels(){
   if(trayDefs().map(d=>d[0]).join()!==traySig)buildTray();
   const cnt=(id,n)=>{const e=$('sub_'+id);if(e){e.textContent='×'+n;e.parentNode.classList.toggle('dim',n<1);}};
   LOTUS.forEach((L,i)=>cnt('seed'+i,G.seeds[i]));HERBS.forEach((h,i)=>cnt('herb'+i,G.hs[i]));TREES.forEach((t,i)=>cnt('tree'+i,G.ts[i]));
-  DECOR.forEach(k=>{const e=$('sub_'+k);if(e){e.textContent=COST[k]+' 瓣';e.parentNode.classList.toggle('dim',G.petals<COST[k]);}});
+  DECOR.forEach(k=>{const e=$('sub_'+k);if(e){e.textContent=DEC[k]?costShort(DEC[k].cost):COST[k]+' 瓣';e.parentNode.classList.toggle('dim',DEC[k]?!afford(DEC[k].cost):G.petals<COST[k]);}});
 }
 function hud(){
   const cap=bankCap(),s=Math.ceil(G.bank);$('hbar').style.width=Math.round(clamp(G.bank/cap,0,1)*100)+'%';
-  $('hse').textContent=SEAS[SE]+' '+seasonDay()+'/7';
-  $('hwt').textContent=G.bank>0?(s/60|0)+':'+('0'+s%60).slice(-2):'靜止';$('hpt').textContent='花瓣 '+G.petals;$('hfi').textContent='錦鯉 '+fish.length+'　水'+wqName();
+  $('hse').textContent='Lv'+lvl()+'　'+SEAS[SE]+' '+seasonDay()+'/7'+(G.wx?'・'+WXN[G.wx]:'');
+  $('hwt').textContent=G.bank>0?(s/60|0)+':'+('0'+s%60).slice(-2):'靜止';$('hpt').textContent='花瓣 '+G.petals;$('hfi').textContent='魚 '+fish.length+'　水'+wqName();
   let tip='',n=0,bloom=0,grow=0,dry=0;
   for(const o of items){if(o.k==='lotus'||o.k==='herb'){n++;if(o.st===4)bloom++;else if(!(o.st===2&&!canBud(o)))grow++;}else if(o.k==='tree'&&o.st<2&&nowMs>o.w)dry++;}
   if(!n)tip=G.seeds.some(q=>q>0)?'選下面的蓮子，種進水裡':'';
@@ -969,8 +965,8 @@ function hud(){
   const el=$('tip');if(el.textContent!==tip){el.textContent=tip;el.style.display=tip?'block':'none';}
 }
 function infoOf(o){
-  if(o.len)return KOI[o.k].name;
-  if(o.k==='lotus')return LOTUS[o.va].name+'・'+STAGE[o.st]+(o.st===2&&SE===3?'（冬天休眠）':'');
+  if(o.len)return koiInfo(o);
+  if(o.k==='lotus')return LOTUS[o.va].name+'・'+STAGE[o.st]+(SE===3&&o.st<4?'（冬天長得慢）':'');
   if(o.k==='herb'){const h=HERBS[o.va];return h.name+'・'+HSTAGE[o.st]+(o.st===2&&h.se>=0&&h.se!==SE?'（'+SEAS[h.se]+'天開花）':'');}
   if(o.k==='tree'){const left=o.w-Date.now();return TREES[o.va].name+'・'+TSTAGE[o.st]+(o.st<2?(left>0?'（已澆水，還有 '+Math.max(1,Math.round(left/3600e3))+' 小時）':'（乾了）'):'');}
   return ITEMS[o.k].name;
@@ -988,16 +984,18 @@ function shopSheet(){openSheet('種子店　花瓣 '+G.petals,b=>{
     bt.addEventListener('click',()=>{if(G.petals<r[3])return;G.petals-=r[3];r[4][r[5]]++;tone(SCALE[5],.06,1.2);save();syncUI();shopSheet();});
     c.append(thumb(r[0],true),mk('b',null,r[1]),mk('small',null,r[2]),bt);g.appendChild(c);});b.appendChild(g);};
   b.appendChild(mk('p','note','用收成得到的花瓣換種子。草花只在自己的季節開花，其他季節會先長葉子等著。現在是'+SEAS[SE]+'天。'));
-  sec('草花與水生植物',HERBS.map((h,i)=>['herb'+i,h.name,hSe(h)+'　有 '+G.hs[i],HPRICE,G.hs,i,h]).filter(r=>!r[6].gift||G.dh[r[5]]||G.hs[r[5]]>0));
-  sec('樹苗',TREES.map((t,i)=>['tree'+i,t.name,t.hint+'　有 '+G.ts[i],TPRICE,G.ts,i]));});}
+  if(lvl()>=2)sec('草花與水生植物',HERBS.map((h,i)=>['herb'+i,h.name,hSe(h)+'　有 '+G.hs[i],HPRICE,G.hs,i,h]).filter(r=>(!r[6].gift||G.dh[r[5]]||G.hs[r[5]]>0)&&(!r[6].zone||lvl()>=5)));else b.appendChild(mk('p','note','庭園 2 級開放岸邊草花。'));
+  if(lvl()>=4)sec('樹苗',TREES.map((t,i)=>['tree'+i,t.name,t.hint+'　有 '+G.ts[i],TPRICE,G.ts,i]));else b.appendChild(mk('p','note','庭園 4 級開放樹苗。'));
+  sec('建材',[['mat_stone','石材','鋪路、石類擺設　有 '+(G.mat.stone|0),MATP,G.mat,'stone'],['mat_wood','竹木','橋、竹籬、建築　有 '+(G.mat.wood|0),MATP,G.mat,'wood']]);});}
 function bookSheet(){openSheet('圖鑑',b=>{
+  bookTabs(b,0);
   let got=0,all=0;
   const sec=(t,rows)=>{b.appendChild(mk('h3',null,t));const g=mk('div','grid');rows.forEach(r=>{all++;if(r[2])got++;const c=mk('div','cell');c.append(thumb(r[0],r[2]),mk('b',null,r[2]?r[1]:'？？？'),mk('small',null,r[3]));g.appendChild(c);});b.appendChild(g);};
   sec('蓮花',LOTUS.map((L,i)=>['seed'+i,L.name,!!G.dl[i],L.hint,L]).filter(r=>r[4].src!=='shop'));
   sec('草花',HERBS.map((h,i)=>['herb'+i,h.name,!!G.dh[i],hSe(h)+(h.gift?'，'+h.gift:'')]));
   sec('樹',TREES.map((t,i)=>['tree'+i,t.name,!!G.dt[i],t.hint]));
   sec('錦鯉',Object.keys(KOI).map(k=>[k,KOI[k].name,!!G.dk[k],KHINT[k]]));
-  sec('庭園擺設',DECOR.map(k=>[k,ITEMS[k].name,!!G.dd[k],COST[k]+' 片花瓣']));
+  sec('庭園擺設',decoRows());
   bookExtra(sec,b);
   $('shT').textContent='圖鑑　'+got+' / '+all;});}
 function pondSheet(){openSheet('池塘',b=>{
@@ -1005,15 +1003,11 @@ function pondSheet(){openSheet('池塘',b=>{
   SHAPES.forEach((S,i)=>{const bt=mk('button','opt');bt.setAttribute('aria-pressed',i===pond.shape);const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d');
     x.translate(48,48);const rx=30*(S.round?1:.82)*(S.kx||1),ry=30*(S.round?1:1.12)*(S.ky||1);x.beginPath();for(let q=0;q<=64;q++){const a=q/64*TAU,r=blobOf(S,a);x.lineTo(Math.cos(a)*rx*r,Math.sin(a)*ry*r);}x.closePath();
     x.fillStyle='#4f9aa0';x.fill();x.strokeStyle='rgba(214,204,176,.9)';x.lineWidth=4;x.stroke();
-    bt.append(c,mk('span',null,S.n));bt.addEventListener('click',()=>{if(i!==pond.shape){setPond(i,pond.size);pondSheet();}});o.appendChild(bt);});
+    bt.append(c,mk('span',null,S.n));bt.addEventListener('click',()=>{if(S.custom&&lvl()<7){toast('自訂邊緣要庭園 7 級才開放');return;}if(i!==pond.shape){if(S.custom)custApply();setPond(i,pond.size);pondSheet();}});o.appendChild(bt);});
   b.appendChild(o);b.appendChild(mk('h3',null,'大小'));o=mk('div','opts');
   SIZEN.forEach((n,i)=>{const bt=mk('button','opt',n);bt.setAttribute('aria-pressed',i===pond.size);bt.addEventListener('click',()=>{if(i!==pond.size){setPond(pond.shape,i);pondSheet();}});o.appendChild(bt);});
   b.appendChild(o);b.appendChild(mk('p','note','換形狀或大小時，池裡和岸上的東西會跟著搬到對應的位置，不會不見。'));
-  // 試玩用：正式版會拿掉
-  b.appendChild(mk('h3',null,'試玩用（正式版會拿掉）'));o=mk('div','opts');
-  SEAS.forEach((n,i)=>{const bt=mk('button','opt',n);bt.setAttribute('aria-pressed',i===SE);bt.addEventListener('click',()=>{G.so=(G.so|0)+i-SE;SE=season();save();syncUI();pondSheet();toast('切到'+SEAS[SE]+'天（試玩用）');});o.appendChild(bt);});
-  const ff=mk('button','opt','樹快轉一天');ff.addEventListener('click',()=>{const now=Date.now();for(const q of items)if(q.k==='tree'&&q.st<2){q.w=Math.max(q.w,now);q.lt-=86400e3;}treeTick();save();syncUI();toast('樹長了一天（試玩用）');});o.appendChild(ff);
-  b.appendChild(o);
+  pondExtra(b);photoPanel(b);devPanel(b);
   const rs=mk('button','wide','重新開始（清空池塘與圖鑑）');rs.addEventListener('click',()=>{closeSheet();$('dialog').classList.add('on');});b.appendChild(rs);});}
 function icon(c,k){
   c.translate(44,44);
@@ -1070,7 +1064,7 @@ function frame(ms){
   const c0=performance.now();
   night+=clamp((nightOn?1:0)-night,-dt*.9,dt*.9);
   for(let i=0;i<fish.length;i++)stepFish(fish[i],dt);
-  elapse(dt,false);visAnim(dt);
+  elapse(dt,false);visAnim(dt);wxAnim(dt);
   live+=((G.bank>0?1:0)-live)*Math.min(1,dt*1.5);
   for(let i=sparks.length-1;i>=0;i--){const p=sparks[i];if(T-p.t>=p.life){sparks.splice(i,1);continue;}p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=1-dt*2;p.vy*=1-dt*2;}
   if((saveT+=raw)>6){saveT=0;save();}
@@ -1091,6 +1085,7 @@ function frame(ms){
 
   const list=sorted();
   if(gl){if(!glLost)drawGL(list);}else draw2D(list);
+  if(shotReq)shotNow();
 
   // 選取圈與操作列（用網頁元素，不佔繪圖）
   const rm=$('act'),ring=$('ring');

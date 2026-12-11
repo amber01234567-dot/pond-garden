@@ -1,7 +1,7 @@
 /* ---------- 生態：更多植物、水質、池中住客 ---------- */
 const ATLAS_X=[],PAINT={};
 function atlasExtra(J){for(const f of ATLAS_X)f(J);for(const k in PAINT){const p=PAINT[k],b=p.box;J(k,b[0],b[1],b[2],b[3],p.draw,Math.min(5,ak*(p.sz||1)*1.15));}}
-function iconExtra(c,k){if(k==='herb'+HID.weed){c.scale(.7,.7);drawWeed(c);return true;}const p=PAINT[k];if(!p)return false;const b=p.box,m=Math.max(b[2]-b[0],b[3]-b[1]),s=Math.min(3,62/m);c.scale(s,s);c.translate(-(b[0]+b[2])/2,-(b[1]+b[3])/2);p.draw(c);return true;}
+function iconExtra(c,k){if(k==='herb'+HID.weed){c.scale(.7,.7);drawWeed(c);return true;}if(k==='ln0'){c.scale(.74,.74);drawStep(c,2);return true;}const p=PAINT[k]||PAINT[k+'0']||PAINT[ICONK[k]]||ICONP[k];if(!p)return false;const b=p.box,m=Math.max(b[2]-b[0],b[3]-b[1]),s=Math.min(3,62/m);c.scale(s,s);c.translate(-(b[0]+b[2])/2,-(b[1]+b[3])/2);p.draw(c);return true;}
 const E=(c,x,y,rx,ry,rot,col)=>{c.fillStyle=col;c.beginPath();c.ellipse(x,y,rx,ry,rot||0,0,TAU);c.fill();};
 
 // 更多草花（8 到 15 種在岸上，16 到 19 是水邊和水裡的）
@@ -54,7 +54,7 @@ function leafOf(o){const id=TREES[o.va].id;
   if(id==='maple')return SE===2?Math.random()*3|0:-1;if(id==='sakura')return SE===0?3:-1;if(id==='ume')return SE===3?3:-1;if(id==='ginkgo')return SE===2?4:-1;return -1;}
 
 const hSe=h=>h.se<0?(h.note||'全年'):SEAS[h.se]+'天開花';
-function canBud(o){if(o.k==='lotus')return SE!==3&&(!LOTUS[o.va].night||nightOn);return HERBS[o.va].se===SE;}
+function canBud(o){if(o.k==='lotus')return !LOTUS[o.va].night||nightOn;return HERBS[o.va].se===SE;}
 function herbZone(va,x,y){const z=HERBS[va].zone||'land',d=depth(x,y);
   if(z==='land')return d<-.05?'':'要種在岸上';if(z==='shallow')return d>.03&&d<.32?'':'要種在岸邊的淺水裡';return d>.09?'':'要種在水裡';}
 const dUV=o=>1-Math.hypot(o.u,o.v)/blob(Math.atan2(o.v,o.u));
@@ -64,6 +64,7 @@ function fitG(){
   const pad=(k,n)=>{if(!Array.isArray(G[k]))G[k]=[];while(G[k].length<n)G[k].push(0);};
   pad('seeds',LOTUS.length);pad('hv',LOTUS.length);pad('dl',LOTUS.length);pad('hs',HERBS.length);pad('dh',HERBS.length);pad('ts',TREES.length);pad('dt',TREES.length);
   for(const k of['res','mat','tre','dv','vc','dr'])if(!G[k]||typeof G[k]!=='object'||Array.isArray(G[k]))G[k]={};
+  G.mat.stone=G.mat.stone|0;G.mat.wood=G.mat.wood|0;
   if(!Array.isArray(G.vis))G.vis=[];if(!Array.isArray(G.note))G.note=[];
   G.vis=G.vis.filter(v=>VIS[v.i]);
   G.wq=G.wq==null?58:clamp(+G.wq||0,0,100);G.mat.stone=G.mat.stone|0;G.mat.wood=G.mat.wood|0;G.co=+G.co||0;G.et=+G.et||0;G.vt=+G.vt||0;
@@ -71,13 +72,13 @@ function fitG(){
 }
 // 把所有時間戳往前推，等於時間過了 sec 秒（試玩快轉和模擬用）
 function shift(sec){const ms=sec*1000;G.t0-=ms;G.co=(G.co||0)+ms;for(const o of items)if(o.k==='tree'){o.w-=ms;o.lt-=ms;}}
-function adv(sec,quiet){shift(sec);const se=season();if(se!==SE)SE=se;nightOn=calcNight();const d=elapse(sec,quiet);hud();return d;}
+function adv(sec,quiet){shift(sec);const se=season();if(se!==SE)SE=se;nightOn=calcNight();const d=elapse(sec,quiet);if(!simOn)hud();return d;}
 // 遊戲邏輯往前走 sec 秒：每一幀、離線回來、模擬都走這裡
 function elapse(sec,quiet){
-  const d=Math.min(sec,G.bank);
-  if(d>0){G.bank-=d;growAll(d,quiet);G.koiT+=d;let n=0;while(G.koiT>=25&&n<3){G.koiT-=25;n++;koiTry(quiet);}if(G.koiT>=25)G.koiT=0;}
+  const ar=autoRate(),d=Math.min(sec,G.bank+ar*sec);G.bank=Math.min(bankCap(),Math.max(0,G.bank+ar*sec-d));
+  if(d>0){growAll(d,quiet);G.koiT+=d;let n=0;while(G.koiT>=25&&n<3){G.koiT-=25;n++;koiTry(quiet);}if(G.koiT>=25)G.koiT=0;}
   if(quiet||sec>1)treeTick();
-  ecoStep(sec,quiet);visStep(sec,quiet);return d;
+  ecoStep(sec,quiet);visStep(sec,quiet);worldStep(sec,quiet);progStep(d,sec,quiet);return d;
 }
 
 /* ---------- 環境快照：生態條件都看這個 ---------- */
@@ -93,7 +94,7 @@ function env(){
     else if(o.k==='lantern')e.lantern++;else if(o.k==='moss')e.moss++;
     else if(e[o.k]!==undefined)e[o.k]++;
   }
-  e.reed=e.hk.reed|0;return e;
+  e.reed=e.hk.reed|0;envX(e);return e;
 }
 
 /* ---------- 水質與池中住客 ---------- */
@@ -141,17 +142,18 @@ function drawUnder(){
   n=R.tadpole|0;for(let i=0;i<n;i++){const p=swimPos(i*1.3+7,.05,.82,11),x=p[0],y=p[1];spr('r_tadpole',x,y,1.2,T*.3+i*2+Math.sin(T*6+i)*.4,.9,0);}
   n=weeds?R.snail|0:0;for(let i=0;i<n;i++)spr('r_snail',wx+Math.cos(i*2.3)*(34+i*7),wy+Math.sin(i*2.3)*(30+i*6),1.2,i,.95,0);
   n=rk?R.shrimp|0:0;for(let i=0;i<n;i++)spr('r_shrimp',rx+Math.cos(i*1.9+1)*(46+i*8)+Math.sin(T*.8+i)*3,ry+Math.sin(i*1.9+1)*(40+i*7),1.3,i*1.3+Math.sin(T*.5+i)*.3,.9,0);
+  n=R.goldfish|0;for(let i=0;i<n;i++){const p=swimPos(i*2.1+4,.06,.5,23),x=p[0],y=p[1],q=swimPos(i*2.1+4+.02,.06,.5,23.3);spr('r_goldfish',x,y,1.5,Math.atan2(q[1]-p[1],q[0]-p[0])+Math.sin(T*4+i)*.2,.95,0);}
   n=sh?R.loach|0:0;for(let i=0;i<n;i++)spr('r_loach',sx+Math.cos(i*2.1+2)*(40+i*10)+Math.sin(T*.4+i)*6,sy+Math.sin(i*2.1+2)*(36+i*8),1.4,i*2+Math.sin(T*.6+i)*.5,.9,0);
 }
 
 /* ---------- 授粉雜交 ---------- */
 const pollin=()=>G.vis.some(v=>VIS[v.i].pol);
 function crossTry(o,va,msg){
-  if(va>3)return msg;let other=-1;const x=o.u*P.rx,y=o.v*P.ry;
+  if(va>3||lvl()<3)return msg;let other=-1;const x=o.u*P.rx,y=o.v*P.ry;
   for(const q of items)if(q!==o&&q.k==='lotus'&&q.st>=2&&q.va<=3&&q.va!==va&&Math.hypot(q.u*P.rx-x,q.v*P.ry-y)<300){other=q.va;if((va===0&&other===2)||(va===2&&other===0))break;}
   if(other<0)return msg;const pol=pollin();
   const give=i=>{G.seeds[i]++;const first=!G.dl[i];G.dl[i]=1;return first?(pol?'授粉成功，':'')+'得到新品種的蓮子：'+LOTUS[i].name:msg+'，還有一顆'+LOTUS[i].name+'蓮子';};
   if(((va===0&&other===2)||(va===2&&other===0))&&Math.random()<(pol?.35:.08))return give(4);
-  if(Math.random()<(pol?.1:.02))return give(5);
+  if(lvl()>=5&&Math.random()<(pol?.1:.02))return give(5);
   return msg;
 }

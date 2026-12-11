@@ -4,15 +4,37 @@
 
 ## 檔案
 
-- `index.html`：可以直接打開玩的成品（由下面三個檔案組合而成）
-- `head.html`：頁面結構與樣式
-- `game.js`：遊戲程式
-- `tail.html`：結尾
-- `docs/content-plan.md`：內容總規劃（系統、訪客、圖鑑）
+- `index.html`：可以直接打開玩的成品（由 `build.sh` 組合而成）
+- `head.html`、`tail.html`：頁面結構與樣式
+- `src/`：遊戲程式，照檔名順序接在一起
+  - `10-core.js`：池塘、繪圖、蓮花與草花、樹、魚的游動、介面
+  - `20-eco.js`：更多植物、水質、池中住客、時間前進的總入口
+  - `30-visitors.js`：31 種訪客與禮物
+  - `40-progress.js`：錦鯉 20 種、成長與育種、庭園等級、手帖
+  - `50-garden.js`：擺設目錄、畫線小徑與橋、自訂池塘邊緣
+  - `60-world.js`：水景自動補水、天氣、苔蔓延、拍照
+  - `70-sim.js`：代玩小幫手（模擬玩家）與試玩工具
+  - `90-boot.js`：啟動
+- `game.js`：`src/` 接起來的結果（建置產物）
+- `tools/sim.js`：用無頭瀏覽器跑模擬玩家，印出 28 天的進度表
+- `docs/content-plan.md`：內容總規劃（系統、訪客、圖鑑）與目前做到哪裡
+- `docs/pacing-report.md`：模擬玩家跑出來的節奏報表
 - `archive/`：之前各階段的備份
 
-## 組合
+## 建置
 
 ```bash
-{ cat head.html; echo '<script>'; cat game.js; echo '</script>'; cat tail.html; } > index.html
+./build.sh
 ```
+
+## 驗證一個月的節奏
+
+```bash
+node tools/sim.js 28 3 10 2
+```
+
+四個數字是：天數、每天玩幾次、每次幾分鐘、跑幾輪。需要 Playwright。
+
+## 試玩時的捷徑
+
+遊戲右上角「池塘」選單最下面有試玩工具：請小幫手代玩 1、7、28 天，快轉時間，切換天氣。正式版會拿掉。
