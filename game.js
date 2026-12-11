@@ -489,9 +489,9 @@ function buildGround(){
     gr.addColorStop(0,lt?'rgba(140,190,84,.22)':'rgba(22,62,36,.24)');gr.addColorStop(1,lt?'rgba(140,190,84,0)':'rgba(22,62,36,0)');c.fillStyle=gr;c.beginPath();c.arc(x,y,R,0,TAU);c.fill();}
   groundMoss(c,r);
   // 岸：濕土、卵石
-  c.save();c.shadowColor='rgba(40,48,30,.75)';c.shadowBlur=30*sc*gdpr;c.fillStyle='#5d5a44';pondPath(c,1.07);c.fill();c.restore();
-  c.fillStyle='#857d62';pondPath(c,1.055);c.fill();
-  c.save();pondPath(c,1.12);c.clip();
+  c.save();c.shadowColor='rgba(60,60,30,.5)';c.shadowBlur=34*sc*gdpr;c.fillStyle='#a8996c';pondPath(c,1.1);c.fill();c.restore();
+  c.fillStyle='#d9c796';pondPath(c,1.08);c.fill();c.fillStyle='#e8d9ac';pondPath(c,1.05);c.fill();
+  c.save();pondPath(c,1.14);c.clip();
   const pc=[[178,168,140],[214,204,176],[146,146,134],[196,186,160],[228,222,202],[120,122,112]];
   for(let i=0;i<3400;i++){const a=r()*TAU,k=.985+Math.pow(r(),1.4)*.1,bl=blob(a)*k,x=P.cx+Math.cos(a)*P.rx*bl,y=P.cy+Math.sin(a)*P.ry*bl,rr=2.5+r()*r()*8,col=pc[r()*6|0];
     c.fillStyle='rgba(30,30,20,.3)';c.beginPath();c.ellipse(x+1.4,y+2,rr,rr*.85,0,0,TAU);c.fill();
@@ -499,7 +499,7 @@ function buildGround(){
     c.fillStyle=gr;c.beginPath();c.ellipse(x,y,rr,rr*.85,r()*3,0,TAU);c.fill();}
   c.restore();
   // 池底：由淺到深
-  const stops=[[178,186,150],[132,180,160],[92,164,158],[62,142,148],[44,120,132],[33,102,118],[26,88,106]];
+  const stops=[[236,222,180],[214,226,190],[150,218,202],[92,202,198],[58,178,188],[40,150,170],[30,124,152]];
   const steps=110;for(let i=0;i<steps;i++){const t=i/(steps-1),f=Math.pow(t,.8)*(stops.length-1),j=Math.min(stops.length-2,f|0),m=f-j;
     const col=stops[j].map((v,q)=>lerp(v,stops[j+1][q],m)|0);c.fillStyle='rgb('+col+')';pondPath(c,1-t*.86);c.fill();}
   c.save();pondPath(c,1);c.clip();
@@ -573,8 +573,8 @@ void main(){
     vec3 bed=texture2D(uG,(wp+off)/uW).rgb;vec2 fu=v+off/uView;vec4 f=texture2D(uF,vec2(fu.x,1.0-fu.y));
     vec3 w=f.rgb+bed*(1.0-f.a);
     float dep=smoothstep(0.0,.3,d);
-    w=mix(w,vec3(.13,.40,.43),.16*smoothstep(0.0,.6,d));
-    w*=1.0-.30*exp(-d*16.0);
+    w=mix(w,vec3(.10,.50,.55),.14*smoothstep(0.0,.6,d));
+    w*=1.0-.14*exp(-d*16.0);
     float c1=caus(wp/560.0+off*.0016,t*.32);
 #ifdef LQ
     w+=vec3(.80,.98,.90)*(c1*.58)*(.25+.75*dep)*(1.0-uN*.7)*uLive;
