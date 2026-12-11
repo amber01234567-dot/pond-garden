@@ -93,7 +93,7 @@ const treeK=o=>o.st===0?lerp(.3,.6,o.g):o.st===1?lerp(.6,1,o.g):1;
 const nameOf=o=>o.k==='lotus'?LOTUS[o.va].name:o.k==='herb'?HERBS[o.va].name:o.k==='tree'?TREES[o.va].name:ITEMS[o.k].name;
 const bankCap=()=>300+60*fish.length;
 function padK(o){return o.k!=='lotus'?1:o.st===0?0:o.st===1?lerp(.38,1,o.g*(2-o.g)):1;}
-const GS=1.7,ZMAX=2.8*GS,MATP=40;let simOn=false;
+const GS=1.3,ZMAX=2.8*GS,MATP=40;let simOn=false;
 const cam={x:0,y:0,z:1};
 function clampCam(){cam.z=clamp(cam.z,1,ZMAX);cam.x=clamp(cam.x,0,W-W/cam.z);cam.y=clamp(cam.y,0,H-H/cam.z);}
 function zoomAt(px,py,z){const wx=cam.x+px/(sc*cam.z),wy=cam.y+py/(sc*cam.z);cam.z=clamp(z,1,ZMAX);cam.x=wx-px/(sc*cam.z);cam.y=wy-py/(sc*cam.z);clampCam();syncUI();}

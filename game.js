@@ -93,7 +93,7 @@ const treeK=o=>o.st===0?lerp(.3,.6,o.g):o.st===1?lerp(.6,1,o.g):1;
 const nameOf=o=>o.k==='lotus'?LOTUS[o.va].name:o.k==='herb'?HERBS[o.va].name:o.k==='tree'?TREES[o.va].name:ITEMS[o.k].name;
 const bankCap=()=>300+60*fish.length;
 function padK(o){return o.k!=='lotus'?1:o.st===0?0:o.st===1?lerp(.38,1,o.g*(2-o.g)):1;}
-const GS=1.7,ZMAX=2.8*GS,MATP=40;let simOn=false;
+const GS=1.3,ZMAX=2.8*GS,MATP=40;let simOn=false;
 const cam={x:0,y:0,z:1};
 function clampCam(){cam.z=clamp(cam.z,1,ZMAX);cam.x=clamp(cam.x,0,W-W/cam.z);cam.y=clamp(cam.y,0,H-H/cam.z);}
 function zoomAt(px,py,z){const wx=cam.x+px/(sc*cam.z),wy=cam.y+py/(sc*cam.z);cam.z=clamp(z,1,ZMAX);cam.x=wx-px/(sc*cam.z);cam.y=wy-py/(sc*cam.z);clampCam();syncUI();}
@@ -2165,6 +2165,12 @@ AR('birdhouse',[-30,-34,72,84],c=>{const p=new Path2D();p.rect(-1.6,-52,3.2,52);
   c.strokeStyle='rgba(30,18,8,.3)';c.lineWidth=.9;for(let y=-12;y<19;y+=7){c.beginPath();c.moveTo(-21,y);c.lineTo(21,y);c.stroke();}
   c.strokeStyle='#3c2a18';c.lineWidth=3;c.beginPath();c.moveTo(0,-20);c.lineTo(0,20);c.stroke();c.strokeStyle='rgba(255,236,200,.5)';c.lineWidth=1;c.beginPath();c.moveTo(-1.2,-20);c.lineTo(-1.2,20);c.stroke();
   E(c,-9,-6,4.4,2.6,.5,'#6a5a4a');dot(c,-12,-8,2,'#5a4a3c');E(c,-8,-6.4,2,1.2,.5,'rgba(255,240,220,.5)');},{sz:1});
+
+/* ---------- 刈込：修成圓丘的灌木，四種樣子 ---------- */
+PRICE.shrub=20;D('shrub','刈込','land',32,[0,0,0],2,3,c=>{},{});VAR.shrub=[0,1,2,3];
+AR('shrub',[-48,-46,58,60],(c,th)=>{const i=Math.round(th/.7854),R=[32,28,36,24][i],b=[[58,116,56],[50,106,60],[72,128,58],[44,96,52]][i],r=rng(i*9+4);
+  clump(c,10,8,R*.62,shade(b,.9).match(/\d+/g).map(Number),i+20);clump(c,-4,-3,R*.86,b,i*7+3);
+  if(i===1||i===3)for(let j=0;j<16;j++){const a=r()*TAU,d=Math.sqrt(r())*R*.8,x=-4+Math.cos(a)*d,y=-3+Math.sin(a)*d;dot(c,x+.6,y+.9,2.4,'rgba(20,40,24,.3)');dot(c,x,y,2.2,i===1?(j%3?'#f08fb0':'#f7c4d4'):(j%3?'#f5f2ea':'#ffe9f0'));dot(c,x,y,.7,'#f2d060');}},{nv:4,sz:1});
 /* ---------- 階段 E：水景自動補活水、天氣、苔蔓延、拍照 ---------- */
 // 水景讓水自己活著：回傳「每秒補幾秒活水」
 function autoRate(){let r=0;for(const o of items)if(AUTO[o.k])r+=AUTO[o.k];r=Math.min(.5,r);if(G.rain)r+=.3;G.auto=r>0?1:0;return Math.min(.75,r);}

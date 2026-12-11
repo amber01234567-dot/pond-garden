@@ -290,3 +290,9 @@ AR('birdhouse',[-30,-34,72,84],c=>{const p=new Path2D();p.rect(-1.6,-52,3.2,52);
   c.strokeStyle='rgba(30,18,8,.3)';c.lineWidth=.9;for(let y=-12;y<19;y+=7){c.beginPath();c.moveTo(-21,y);c.lineTo(21,y);c.stroke();}
   c.strokeStyle='#3c2a18';c.lineWidth=3;c.beginPath();c.moveTo(0,-20);c.lineTo(0,20);c.stroke();c.strokeStyle='rgba(255,236,200,.5)';c.lineWidth=1;c.beginPath();c.moveTo(-1.2,-20);c.lineTo(-1.2,20);c.stroke();
   E(c,-9,-6,4.4,2.6,.5,'#6a5a4a');dot(c,-12,-8,2,'#5a4a3c');E(c,-8,-6.4,2,1.2,.5,'rgba(255,240,220,.5)');},{sz:1});
+
+/* ---------- 刈込：修成圓丘的灌木，四種樣子 ---------- */
+PRICE.shrub=20;D('shrub','刈込','land',32,[0,0,0],2,3,c=>{},{});VAR.shrub=[0,1,2,3];
+AR('shrub',[-48,-46,58,60],(c,th)=>{const i=Math.round(th/.7854),R=[32,28,36,24][i],b=[[58,116,56],[50,106,60],[72,128,58],[44,96,52]][i],r=rng(i*9+4);
+  clump(c,10,8,R*.62,shade(b,.9).match(/\d+/g).map(Number),i+20);clump(c,-4,-3,R*.86,b,i*7+3);
+  if(i===1||i===3)for(let j=0;j<16;j++){const a=r()*TAU,d=Math.sqrt(r())*R*.8,x=-4+Math.cos(a)*d,y=-3+Math.sin(a)*d;dot(c,x+.6,y+.9,2.4,'rgba(20,40,24,.3)');dot(c,x,y,2.2,i===1?(j%3?'#f08fb0':'#f7c4d4'):(j%3?'#f5f2ea':'#ffe9f0'));dot(c,x,y,.7,'#f2d060');}},{nv:4,sz:1});
